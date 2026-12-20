@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="sdk-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF7838"/>
+      <stop offset="52%" stop-color="#EA4C1D"/>
+      <stop offset="100%" stop-color="#C42F0E"/>
+    </linearGradient>
+    <linearGradient id="sdk-rim" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+  <!-- Sculpted keycap / dictionary tile base -->
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#sdk-bg)"/>
+  <rect x="7.5" y="7.5" width="49" height="45" rx="11.5" fill="#FFFFFF" fill-opacity="0.11" stroke="url(#sdk-rim)" stroke-width="1.5"/>
+  <!-- Upper dictionary card lines (representing structured lexicon entries) -->
+  <rect x="16" y="16" width="14" height="4.2" rx="2.1" fill="#FFFFFF"/>
+  <rect x="34" y="16" width="14" height="4.2" rx="2.1" fill="#FFFFFF" fill-opacity="0.62"/>
+  <rect x="16" y="23.5" width="21" height="3.6" rx="1.8" fill="#FFFFFF" fill-opacity="0.82"/>
+  <circle cx="44" cy="25.3" r="2.2" fill="#FFE0C2"/>
+  <!-- Bidirectional conversion arrows (key open-source tool identity) -->
+  <path d="M16 37.5H45.5M45.5 37.5L40 32.2M45.5 37.5L40 42.8" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48 46.8H18.5M18.5 46.8L24 41.5M18.5 46.8L24 52.1" stroke="#FFE4CE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

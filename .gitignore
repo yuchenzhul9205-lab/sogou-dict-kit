@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+out/
+.DS_Store
+Thumbs.db
+PUBLISH_TO_GITHUB.md

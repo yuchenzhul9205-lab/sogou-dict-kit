@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>搜狗输入法词库 (.scel)、自定义短语 (Phrases.ini) 与跨平台排障完全技术手册</title>
+  <meta name="description" content="面向重度中文输入用户与开发者的开源技术参考手册：交互式图解搜狗 .scel 细胞词库二进制偏移、Phrases.ini 动态时间宏实时试验台、微软拼音 mschxudp .dat / Rime / macOS 无损互转规范与 Win11/macOS 工程化排障树。">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="搜狗输入法词库 (.scel)、自定义短语 (Phrases.ini) 与跨平台排障完全技术手册">
+  <meta property="og:description" content="交互式图解搜狗 .scel 细胞词库二进制偏移、Phrases.ini 动态时间宏实时试验台、微软拼音 mschxudp .dat / Rime / macOS 无损互转规范与 Win11/macOS 工程化排障树。">
+  <meta property="og:url" content="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/">
+  <meta property="og:image" content="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/assets/preview-guide.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2">
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "搜狗输入法词库 (.scel)、自定义短语 (Phrases.ini) 与跨平台排障完全技术手册",
+    "description": "完整剖析搜狗 .scel 细胞词库二进制布局、Phrases.ini 自定义短语动态时间宏、微软拼音 mschxudp .dat 与 Rime/macOS 无损互转及高频故障工程化排查。",
+    "inLanguage": "zh-CN",
+    "proficiencyLevel": "Intermediate",
+    "dependencies": "Python 3.8+ (可选 CLI) 或现代浏览器 (离线 Web 工具)",
+    "isBasedOn": "https://hz-sogou.com/"
+  }
+  </script>
+</head>
+<body>
+<div class="read-progress" id="readProgress" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="./index.html" aria-label="sogou-dict-kit 首页">
+      <svg class="brand-logo" viewBox="0 0 64 64" width="34" height="34" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nav-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FF7838"/>
+            <stop offset="52%" stop-color="#EA4C1D"/>
+            <stop offset="100%" stop-color="#C42F0E"/>
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#nav-bg)"/>
+        <rect x="7.5" y="7.5" width="49" height="45" rx="11.5" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="1.5"/>
+        <rect x="16" y="16" width="14" height="4.2" rx="2.1" fill="#FFFFFF"/>
+        <rect x="34" y="16" width="14" height="4.2" rx="2.1" fill="#FFFFFF" fill-opacity="0.62"/>
+        <rect x="16" y="23.5" width="21" height="3.6" rx="1.8" fill="#FFFFFF" fill-opacity="0.84"/>
+        <circle cx="44" cy="25.3" r="2.2" fill="#FFE0C2"/>
+        <path d="M16 37.5H45.5M45.5 37.5L40 32.2M45.5 37.5L40 42.8" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M48 46.8H18.5M18.5 46.8L24 41.5M18.5 46.8L24 52.1" stroke="#FFE4CE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">sogou-dict-kit <span class="brand-ver">MIT</span></span>
+        <span class="brand-sub">中文输入法词库规范与离线工具箱</span>
+      </span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a class="active" href="./index.html">技术手册</a>
+      <a href="./tool.html">离线工具箱</a>
+      <a href="#sec-scel">.scel 规范</a>
+      <a href="#sec-troubleshoot">排障树</a>
+      <a href="https://hz-sogou.com/" target="_blank" rel="noopener">中文知识库 ↗</a>
+      <a class="nav-cta" href="./tool.html">立即转换词库 →</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-in">
+    <div class="hero-split">
+      <div>
+        <span class="hero-kicker"><span class="hero-dot"></span>开源工程参考手册 · 格式规范 + 交互图解 + 离线工具</span>
+        <h1>搜狗输入法词库 (<span class="accent-text">.scel</span>)、自定义短语与跨平台排障完全手册</h1>
+        <p class="hero-lead">中文输入法用久了，真正值钱的是沉淀多年的个人词库、行业细胞词库与自定义短语资产。本手册将 <code>.scel</code> 与微软拼音 <code>mschxudp .dat</code> 二进制布局、<code>Phrases.ini</code> 动态时间宏及 Win11/macOS 排障路径整理成可交互、可复制、可落地的开源工程规范。</p>
+        <div class="hero-stats">
+          <div class="hero-stat"><strong>7 个区块</strong><span>.scel 偏移全图解</span></div>
+          <div class="hero-stat"><strong>19 个宏</strong><span>时间变量实时测</span></div>
+          <div class="hero-stat"><strong>4 大平台</strong><span>词库无损互转</span></div>
+          <div class="hero-stat"><strong>0 上传</strong><span>纯本地浏览器解析</span></div>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="./tool.html">打开浏览器离线工具箱 →</a>
+          <a class="btn btn-secondary" href="#sec-scel">交互探索 .scel 二进制结构 ↓</a>
+        </div>
+      </div>
+
+      <div class="hero-window" aria-label="格式规范实时透视卡片">
+        <div class="hero-win-bar">
+          <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div class="win-tabs" role="tablist">
+            <button class="win-tab active" type="button" data-wtab="scel" role="tab" aria-selected="true">.scel 二进制</button>
+            <button class="win-tab" type="button" data-wtab="macro" role="tab" aria-selected="false">Phrases.ini 宏</button>
+            <button class="win-tab" type="button" data-wtab="dat" role="tab" aria-selected="false">微软 .dat</button>
+          </div>
+        </div>
+        <div class="hero-win-body">
+          <div class="win-panel active" id="wpanel-scel">
+            <div class="hex-line"><span class="hex-off">0x0000</span><span class="hex-bytes">40 15 00 00 44 43 53 01</span><span class="hex-note">// SCEL Magic</span></div>
+            <div class="hex-line"><span class="hex-off">0x0130</span><span class="hex-bytes">6E 5C 8B 8B 7B 5F 53 5E</span><span class="hex-note">// UTF-16LE 词库名</span></div>
+            <div class="hex-line"><span class="hex-off">0x1540</span><span class="hex-bytes">9D 01 00 00 00 00 02 00</span><span class="hex-note">// 全局拼音索引表</span></div>
+            <div class="hex-line"><span class="hex-off">0x2628</span><span class="hex-bytes">01 00 08 00 [py_ids...]</span><span class="hex-note">// 同音词组 + 词频</span></div>
+            <dl class="win-kv">
+              <dt>字节序 / 编码</dt><dd>Little-Endian · UTF-16LE</dd>
+              <dt>本地 CLI 解析</dt><dd>python src/sogou_dict_kit.py inspect</dd>
+            </dl>
+          </div>
+          <div class="win-panel" id="wpanel-macro">
+            <div class="hex-line"><span class="hex-off">rq,1=</span><span class="hex-bytes">#$year年$month月$day日</span></div>
+            <div class="hex-line"><span class="hex-off">sj,1=</span><span class="hex-bytes">#$year-$month_mm-$day_dd $fullhour:$minute</span></div>
+            <div class="hex-line"><span class="hex-off">xq,1=</span><span class="hex-bytes">#星期$weekday_cn ($ampm)</span></div>
+            <dl class="win-kv">
+              <dt>本机实时展开 rq</dt><dd id="heroMacroRq">-</dd>
+              <dt>本机实时展开 sj</dt><dd id="heroMacroSj">-</dd>
+              <dt>冲突体检引擎</dt><dd>自动拦截重复「缩写+候选位」覆盖</dd>
+            </dl>
+          </div>
+          <div class="win-panel" id="wpanel-dat">
+            <div class="hex-line"><span class="hex-off">0x0000</span><span class="hex-bytes">6D 73 63 68 78 75 64 70</span><span class="hex-note">// "mschxudp"</span></div>
+            <div class="hex-line"><span class="hex-off">0x000C</span><span class="hex-bytes">40 00 00 00 [phrase_off]</span><span class="hex-note">// Offset Table</span></div>
+            <div class="hex-line"><span class="hex-off">Rec+06</span><span class="hex-bytes">rank(u8) · 0x06 · ts</span><span class="hex-note">// 候选位 &amp; 标志</span></div>
+            <dl class="win-kv">
+              <dt>双向兼容</dt><dd>Win10 / Win11 微软拼音原生导入导出</dd>
+              <dt>扩展输出</dt><dd>Rime .dict.yaml · macOS .plist · CSV</dd>
+            </dl>
+          </div>
+        </div>
+        <div class="win-footer">
+          <span>Python 3 零依赖 + 纯前端离线引擎</span>
+          <a href="./tool.html">进入交互工作台 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="container">
+  <div class="doc-grid">
+    <aside class="sidebar" aria-label="文档侧边栏">
+      <div class="toc-card">
+        <div class="toc-title">章节目录</div>
+        <ul class="toc-list" id="tocList">
+          <li><a class="active" href="#sec-overview">01. 核心资产与手册定位</a></li>
+          <li><a href="#sec-paths">02. 全平台配置文件路径</a></li>
+          <li><a href="#sec-scel">03. .scel 二进制交互图谱</a></li>
+          <li><a href="#sec-phrases">04. Phrases.ini 与时间宏试验台</a></li>
+          <li><a href="#sec-migrate">05. 四大输入法无损迁移架构</a></li>
+          <li><a href="#sec-troubleshoot">06. Win11 / Mac 交互排障树</a></li>
+          <li><a href="#sec-security">07. 安装包安全核验与收口</a></li>
+          <li><a href="#sec-refs">08. 延伸图文教程与知识库</a></li>
+        </ul>
+      </div>
+
+      <div class="side-promo">
+        <div class="side-promo-title">手头有 .scel 或 Phrases.ini？</div>
+        <p>直接在浏览器里拖拽解包、查冲突、互转微软拼音 <code>.dat</code> 与 Rime 词典，数据不出本机。</p>
+        <a class="btn btn-primary btn-sm" style="width:100%" href="./tool.html">打开离线转换工具箱 →</a>
+      </div>
+    </aside>
+
+    <article class="article-card">
+      <h2 id="sec-overview"><span class="sec-num">01</span>为什么需要一份跨平台输入法数据与排障手册</h2>
+      <p>对每天输入数千字的工程师、文字工作者与行业从业者而言，换机、重装系统或跨平台（Windows ↔ macOS ↔ Linux）办公时最痛的不是重装客户端，而是多年沉淀下来的三类隐性数据资产被一刀切清空。本开源手册结合 <a href="https://hz-sogou.com/">搜狗输入法下载与使用知识库</a> 的长期实机验证记录，与开源零依赖工具 <a href="./tool.html">sogou-dict-kit</a> 配套维护，力求做到「查路径不翻旧帖、转格式不丢字、排故障有根因」。</p>
+
+      <div class="pillar-grid">
+        <div class="pillar-card">
+          <strong>行业细胞词库（.scel）</strong>
+          <p>医学、编程、法律、金融等专有术语沉淀在 UTF-16LE 二进制结构中，掌握偏移规范即可随时解包复用。</p>
+        </div>
+        <div class="pillar-card">
+          <strong>自定义短语（Phrases.ini）</strong>
+          <p>邮箱、SQL/Git 指令、周报模板与 <code>#</code> 动态时间宏，一次配置即可同步迁移至微软拼音、Rime 与 macOS。</p>
+        </div>
+        <div class="pillar-card">
+          <strong>工程化排障路径</strong>
+          <p>80% 的打不出中文、Win11 延迟或热键冲突源自 TSF 服务与配置冲突，按步骤定界即可无损恢复。</p>
+        </div>
+      </div>
+
+      <div class="callout callout-info">
+        <strong>快速上手建议：</strong>如果你现在只想立刻解包 <code>.scel</code> 词库、把搜狗短语封装为 Windows 10/11 微软拼音 <code>.dat</code> 或排查 <code>Phrases.ini</code> 覆盖冲突，直接点击 <a href="./tool.html">浏览器离线工具箱</a> 即可完成，全程 0 上传。
+      </div>
+
+      <h2 id="sec-paths"><span class="sec-num">02</span>全平台配置文件与词库物理路径速查</h2>
+      <p>重装系统或离线备份前，优先核对以下物理目录。点击任意路径右侧的「复制」即可直接粘贴到文件资源管理器地址栏或终端（不同版本号可能微调子目录名，建议按父目录逐级定位）：</p>
+
+      <div class="os-grid">
+        <div class="os-card">
+          <div class="os-head">
+            <div class="os-title">
+              <span class="os-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.5L11 2v9.5H2V3.5zm10 0L22 2v9.5H12V3.5zM2 12.5h9V22l-9-1.5v-8zm10 0h10v9.5L12 20.5v-8z"/></svg>
+              </span>
+              Windows 11 / 10
+            </div>
+            <span class="os-tag">完整本地目录</span>
+          </div>
+          <div class="path-row"><code>%APPDATA%\SogouPY\</code><button class="copy-btn" type="button" data-copy="%APPDATA%\SogouPY\">复制</button></div>
+          <div class="path-row"><code>%LOCALAPPDATA%\SogouPY\</code><button class="copy-btn" type="button" data-copy="%LOCALAPPDATA%\SogouPY\">复制</button></div>
+          <div class="file-chips">
+            <span class="file-chip">Phrases.ini</span>
+            <span class="file-chip">sgim_ext.bin</span>
+            <span class="file-chip">env.ini</span>
+          </div>
+          <p class="os-note">支持账号云同步或在「属性设置 → 词库」手动导出；迁移微软拼音可用本工具直接封装 <code>mschxudp .dat</code>。</p>
+        </div>
+
+        <div class="os-card">
+          <div class="os-head">
+            <div class="os-title">
+              <span class="os-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.7 19.5c-.8 1.2-1.7 2.4-3 2.4-1.3 0-1.7-.8-3.2-.8-1.5 0-2 .8-3.2.8-1.3 0-2.3-1.3-3.1-2.5-1.7-2.4-3-6.9-1.2-9.9.9-1.5 2.4-2.4 4.1-2.4 1.3 0 2.5.9 3.3.9.8 0 2.3-1.1 3.8-.9.6 0 2.5.3 3.7 2-3.2 1.9-2.7 6.1.5 7.4-.4 1.1-.9 2.1-1.7 3zM15.6 5.2c.7-.8 1.1-2 1-3.2-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.2-.6 2.9-1.4z"/></svg>
+              </span>
+              macOS (Apple Silicon / Intel)
+            </div>
+            <span class="os-tag">~/Library</span>
+          </div>
+          <div class="path-row"><code>~/Library/Application Support/Sogou/</code><button class="copy-btn" type="button" data-copy="~/Library/Application Support/Sogou/">复制</button></div>
+          <div class="path-row"><code>~/Library/Preferences/com.sogou.inputmethod.*</code><button class="copy-btn" type="button" data-copy="~/Library/Preferences/">复制</button></div>
+          <div class="file-chips">
+            <span class="file-chip">用户词库</span>
+            <span class="file-chip">短语配置</span>
+            <span class="file-chip">.plist 迁移</span>
+          </div>
+          <p class="os-note">安装后需在「系统设置 → 键盘 → 输入法」手动启用输入源；迁移系统原生可直接导出 <code>.plist</code> 拖入「文本替换」。</p>
+        </div>
+
+        <div class="os-card">
+          <div class="os-head">
+            <div class="os-title">
+              <span class="os-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8M12 18v2M7 9l3 2.5L7 14M12 14h4"/></svg>
+              </span>
+              Linux (Ubuntu / Deepin)
+            </div>
+            <span class="os-tag">Fcitx 框架</span>
+          </div>
+          <div class="path-row"><code>~/.config/sogoupinyin/</code><button class="copy-btn" type="button" data-copy="~/.config/sogoupinyin/">复制</button></div>
+          <div class="path-row"><code>~/.config/fcitx/</code><button class="copy-btn" type="button" data-copy="~/.config/fcitx/">复制</button></div>
+          <p class="os-note">核心排查点是确认 <code>fcitx</code> 与 <code>ibus</code> 无抢占冲突，并检查 <code>GTK_IM_MODULE</code> / <code>QT_IM_MODULE</code> 环境变量。</p>
+        </div>
+
+        <div class="os-card">
+          <div class="os-head">
+            <div class="os-title">
+              <span class="os-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+              </span>
+              iOS / iPadOS · Android / HarmonyOS
+            </div>
+            <span class="os-tag">云同步 / 沙盒</span>
+          </div>
+          <div class="file-chips">
+            <span class="file-chip">iOS 沙盒隔离</span>
+            <span class="file-chip">Android 私有存储</span>
+            <span class="file-chip">账号云同步</span>
+          </div>
+          <p class="os-note"><strong>iOS</strong> 关闭「允许完全访问」即可物理断网，需要同步词库时再临时开启；<strong>Android</strong> 建议在系统权限中仅按需保留语音麦克风权限，关闭位置与通讯录权限。</p>
+        </div>
+      </div>
+
+      <h2 id="sec-scel"><span class="sec-num">03</span>搜狗细胞词库（.scel）二进制格式交互图谱</h2>
+      <p>搜狗细胞词库（<code>.scel</code>）采用「定长元数据头 + 全局拼音索引表 + 变长同音词组块」的紧凑布局。整份文件严格使用<strong>小端序（Little-Endian）</strong>无符号整数，所有字符串均采用 <strong>UTF-16LE</strong>（每字符 2 字节）。如需按行业检索词库或在客户端挂载管理，可参考 <a href="https://hz-sogou.com/ciku/">25 大行业细胞词库分类指南</a> 与 <a href="https://hz-sogou.com/gu/ciku-guanli">细胞词库导入导出图文教程</a>。</p>
+
+      <!-- Interactive .scel Memory Map Explorer -->
+      <div class="scel-explorer" id="scelExplorer">
+        <div class="scel-exp-head">
+          <strong>交互式 .scel 内存偏移地图（点击任意色块查看真实字节与解码逻辑）</strong>
+          <span>Little-Endian · UTF-16LE</span>
+        </div>
+        <div class="mem-bar" role="tablist" aria-label=".scel 内存区块选择">
+          <button class="mem-seg seg-0 active" type="button" data-seg="0"><span class="m-off">0x0000</span><span class="m-lbl">文件头魔数</span></button>
+          <button class="mem-seg seg-1" type="button" data-seg="1"><span class="m-off">0x0130</span><span class="m-lbl">词库名称</span></button>
+          <button class="mem-seg seg-2" type="button" data-seg="2"><span class="m-off">0x0338</span><span class="m-lbl">词库分类</span></button>
+          <button class="mem-seg seg-3" type="button" data-seg="3"><span class="m-off">0x0540</span><span class="m-lbl">词库描述</span></button>
+          <button class="mem-seg seg-4" type="button" data-seg="4"><span class="m-off">0x0D40</span><span class="m-lbl">示例词条</span></button>
+          <button class="mem-seg seg-5" type="button" data-seg="5"><span class="m-off">0x1540</span><span class="m-lbl">拼音索引表</span></button>
+          <button class="mem-seg seg-6" type="button" data-seg="6"><span class="m-off">0x2628+</span><span class="m-lbl">词组数据区</span></button>
+        </div>
+        <div class="scel-inspector" id="scelInspector">
+          <div class="scel-ins-top">
+            <span class="scel-ins-title" id="insTitle">0x0000 – 0x012F · 文件头魔数区</span>
+            <span class="scel-ins-badge" id="insLen">304 Bytes</span>
+            <span class="scel-ins-badge" id="insEnc">Raw Magic Bytes</span>
+          </div>
+          <div class="scel-ins-hex" id="insHex">40 15 00 00  44 43 53 01  01 00 00 00  00 00 00 00 ...</div>
+          <p class="scel-ins-desc" id="insDesc">任何标准 .scel 文件前 4 字节固定为 40 15 00 00，紧跟 44 43 53 01（ASCII "DCS\x01" 变体标识）。解析器先校验这 4 字节，即可瞬间拦截非 .scel 文件或损坏下载包。</p>
+        </div>
+      </div>
+
+      <h3>3.1 完整偏移规范速查表</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>十六进制偏移</th><th>字节长度</th><th>区块名称</th><th>编码与解析规则</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>0x0000 – 0x012F</code></td><td>304 B</td><td>文件头魔数</td><td>前 4 字节固定为 <code>40 15 00 00</code>，后接格式标识 <code>44 43 53 01</code></td></tr>
+            <tr><td><code>0x0130 – 0x0337</code></td><td>520 B</td><td>词库名称</td><td>以 <code>0x0000</code> 结尾的 UTF-16LE 字符串</td></tr>
+            <tr><td><code>0x0338 – 0x053F</code></td><td>520 B</td><td>词库分类</td><td>UTF-16LE 字符串（如「计算机与办公」「医学」）</td></tr>
+            <tr><td><code>0x0540 – 0x0D3F</code></td><td>2048 B</td><td>词库描述</td><td>UTF-16LE 说明文本，可能含 <code>\r</code> 换行与全角空格</td></tr>
+            <tr><td><code>0x0D40 – 0x153F</code></td><td>2048 B</td><td>词库示例词</td><td>UTF-16LE 展示样例词条</td></tr>
+            <tr><td><code>0x1540 – 0x2627</code></td><td>4328 B</td><td><strong>全局拼音索引表</strong></td><td>前 4 字节魔数 <code>9D 01 00 00</code>，随后循环 <code>[uint16 索引][uint16 字节长][UTF-16LE 音节]</code></td></tr>
+            <tr><td><code>0x2628 – EOF</code></td><td>变长</td><td><strong>中文词组数据区</strong></td><td>按「同音词组块」顺序循环：<code>same_count</code> → <code>py_indices[]</code> → <code>same_count × (word + freq)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>3.2 零依赖 Python 3 核心解码实现（约 30 行）</h3>
+      <p>从 <code>0x2628</code> 起按块读取同音词，无需任何第三方库即可还原完整词条、拼音与词频权重（完整读写与 CLI 实现见仓库 <code>src/sogou_dict_kit.py</code>）：</p>
+
+      <div class="code-wrap">
+        <div class="code-head">
+          <span>python · scel_minimal_parser.py</span>
+          <button class="code-copy" type="button" data-copy-code>复制代码</button>
+        </div>
+<pre><code><span class="tok-kw">import</span> struct
+
+<span class="tok-kw">def</span> <span class="tok-fn">read_scel_words</span>(path: str):
+    data = open(path, <span class="tok-str">"rb"</span>).read()
+    <span class="tok-kw">assert</span> data[:<span class="tok-num">4</span>] == b<span class="tok-str">"\x40\x15\x00\x00"</span>, <span class="tok-str">"Not a valid .scel file"</span>
+    <span class="tok-com"># 1. 解析 0x1540..0x2628 全局拼音索引表</span>
+    pos, py_map = <span class="tok-num">0x1544</span>, {}
+    <span class="tok-kw">while</span> pos + <span class="tok-num">4</span> &lt;= <span class="tok-num">0x2628</span>:
+        idx, n = struct.unpack_from(<span class="tok-str">"&lt;HH"</span>, data, pos); pos += <span class="tok-num">4</span>
+        <span class="tok-kw">if</span> n == <span class="tok-num">0</span> <span class="tok-kw">or</span> pos + n &gt; <span class="tok-num">0x2628</span>: <span class="tok-kw">break</span>
+        py_map[idx] = data[pos:pos+n].decode(<span class="tok-str">"utf-16le"</span>, errors=<span class="tok-str">"ignore"</span>)
+        pos += n
+    <span class="tok-com"># 2. 解析 0x2628..EOF 同音词组区</span>
+    pos, out = <span class="tok-num">0x2628</span>, []
+    <span class="tok-kw">while</span> pos + <span class="tok-num">4</span> &lt;= len(data):
+        same, py_len = struct.unpack_from(<span class="tok-str">"&lt;HH"</span>, data, pos); pos += <span class="tok-num">4</span>
+        <span class="tok-kw">if</span> same == <span class="tok-num">0</span> <span class="tok-kw">or</span> pos + py_len &gt; len(data): <span class="tok-kw">break</span>
+        syls = [py_map.get(struct.unpack_from(<span class="tok-str">"&lt;H"</span>, data, pos + i)[<span class="tok-num">0</span>], <span class="tok-str">""</span>) <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(<span class="tok-num">0</span>, py_len, <span class="tok-num">2</span>)]
+        pos += py_len
+        <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> range(same):
+            wlen = struct.unpack_from(<span class="tok-str">"&lt;H"</span>, data, pos)[<span class="tok-num">0</span>]; pos += <span class="tok-num">2</span>
+            word = data[pos:pos+wlen].decode(<span class="tok-str">"utf-16le"</span>, errors=<span class="tok-str">"ignore"</span>); pos += wlen
+            elen = struct.unpack_from(<span class="tok-str">"&lt;H"</span>, data, pos)[<span class="tok-num">0</span>]; pos += <span class="tok-num">2</span>
+            freq = struct.unpack_from(<span class="tok-str">"&lt;H"</span>, data, pos)[<span class="tok-num">0</span>] <span class="tok-kw">if</span> elen &gt;= <span class="tok-num">2</span> <span class="tok-kw">else</span> <span class="tok-num">1</span>
+            pos += elen
+            out.append((word, <span class="tok-str">"'"</span>.join(syls), freq))
+    <span class="tok-kw">return</span> out</code></pre>
+      </div>
+
+      <h2 id="sec-phrases"><span class="sec-num">04</span>Phrases.ini 自定义短语语法与动态时间宏试验台</h2>
+      <p>自定义短语（<code>Phrases.ini</code>）是中文输入效率提升最立竿见影的功能：将高频邮箱、Git/SQL 模板、签名落款或动态时间绑定到 2–4 位字母缩写，敲完即上屏。完整的客户端导入入口与多设备云同步说明可参考 <a href="https://hz-sogou.com/setup/duanyu">搜狗输入法自定义短语设置指南</a>。</p>
+
+      <!-- Live Interactive Macro Playground -->
+      <div class="macro-lab">
+        <div class="macro-lab-head">
+          <strong>动态时间宏实时试验台（基于你当前本机时钟）</strong>
+          <a class="btn btn-outline btn-xs" href="./tool.html">批量体检整份 Phrases.ini →</a>
+        </div>
+        <div class="macro-chips" id="macroChips">
+          <button class="macro-chip active" type="button" data-expr="rq,1=#$year年$month月$day日">中文日期</button>
+          <button class="macro-chip" type="button" data-expr="sj,1=#$year-$month_mm-$day_dd $fullhour:$minute">ISO 时间戳</button>
+          <button class="macro-chip" type="button" data-expr="xq,1=#$year年$month月$day日 星期$weekday_cn">含中文星期</button>
+          <button class="macro-chip" type="button" data-expr="zw,1=#$year_cn年$month_cn月$day_cn日">全中文大写日期</button>
+          <button class="macro-chip" type="button" data-expr="log,1=#[Log $year_yy$month_mm$day_dd $fullhour:$minute:$second] ">开发日志前缀</button>
+        </div>
+        <div class="macro-io">
+          <div class="macro-box">
+            <label for="liveMacroInput">Phrases.ini 定义行（可直接编辑测试任意 $变量）</label>
+            <input id="liveMacroInput" type="text" value="rq,1=#$year年$month月$day日" spellcheck="false">
+          </div>
+          <div class="macro-box">
+            <label>打字上屏实时展开效果</label>
+            <div class="macro-output">
+              <span id="liveMacroResult">-</span>
+              <button class="code-copy" type="button" id="btnCopyMacroLine">复制定义行</button>
+            </div>
+          </div>
+        </div>
+        <div class="macro-status" id="liveMacroStatus">语法校验通过：所有时间宏变量均受搜狗客户端原生支持。</div>
+      </div>
+
+      <h3>4.1 单行与多行短语标准写法</h3>
+      <div class="code-wrap">
+        <div class="code-head">
+          <span>ini · Phrases.ini</span>
+          <button class="code-copy" type="button" data-copy-code>复制代码</button>
+        </div>
+<pre><code><span class="tok-com">; 分号开头为注释行</span>
+<span class="tok-com">; 单行短语：触发缩写,候选位(1~9)=短语内容</span>
+gst,1=git status -sb
+jt,1=→
+jt,2=⇒
+
+<span class="tok-com">; 多行短语：等号右侧留空，下一行起书写多行正文</span>
+zb,1=
+【本周完成】
+1. 
+【下周计划】
+1. </code></pre>
+      </div>
+
+      <h3>4.2 全部 19 个动态时间宏速查表（短语正文须以 <code>#</code> 开头）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>宏变量</th><th>输出示例</th><th>说明</th><th>宏变量</th><th>输出示例</th><th>说明</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>$year</code></td><td>2026</td><td>4 位公元年份</td><td><code>$year_cn</code></td><td>二〇二六</td><td>中文数字年份</td></tr>
+            <tr><td><code>$year_yy</code></td><td>26</td><td>2 位简写年份</td><td><code>$month_cn</code></td><td>十二</td><td>中文月份</td></tr>
+            <tr><td><code>$month</code> / <code>$month_mm</code></td><td>6 / 06</td><td>不补零 / 两位补零月</td><td><code>$day_cn</code></td><td>二十</td><td>中文日期</td></tr>
+            <tr><td><code>$day</code> / <code>$day_dd</code></td><td>5 / 05</td><td>不补零 / 两位补零日</td><td><code>$weekday_cn</code></td><td>日</td><td>中文星期</td></tr>
+            <tr><td><code>$fullhour</code></td><td>16</td><td>24 小时制小时</td><td><code>$halfhour</code> / <code>$ampm</code></td><td>04 / PM</td><td>12 小时制与上下午</td></tr>
+            <tr><td><code>$minute</code> / <code>$second</code></td><td>45 / 08</td><td>分钟与秒（两位）</td><td><code>$lunaryear</code> 等</td><td>农历干支</td><td>含 <code>$lunarmonth</code> / <code>$lunarday</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-warn">
+        <strong>避坑提醒：</strong>① 同一个「触发缩写 + 候选位」（例如两条都写 <code>rq,1=</code>）会发生静默覆盖，后一条直接吞掉前一条；② Windows 旧版记事本保存 UTF-8 带 BOM 时偶发首行失效，导入前建议先用 <a href="./tool.html">Phrases.ini 冲突体检页</a> 或 CLI 命令 <code>check-phrases</code> 预检。
+      </div>
+
+      <h2 id="sec-migrate"><span class="sec-num">05</span>四大主流输入法无损迁移架构与实战</h2>
+      <p>在 <strong>搜狗输入法</strong>、<strong>Windows 10/11 微软拼音</strong>、<strong>Rime（小狼毫 / 鼠须管）</strong>与 <strong>macOS 原生文本替换</strong> 之间同步词条时，核心思路是通过统一中间模型完成字符编码（UTF-16LE ↔ UTF-8 无 BOM）与边界校验：</p>
+
+      <!-- Custom Responsive SVG Architecture Diagram -->
+      <div class="diagram-card" aria-label="四大输入法词库无损互转架构图">
+        <svg viewBox="0 0 820 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diagTitle">
+          <title id="diagTitle">sogou-dict-kit 跨输入法词库无损互转架构图</title>
+          <defs>
+            <linearGradient id="coreGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FF7838"/>
+              <stop offset="100%" stop-color="#D93E14"/>
+            </linearGradient>
+            <marker id="arrOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 1L10 5L0 9z" fill="#EA4C1D"/>
+            </marker>
+            <marker id="arrSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 1L10 5L0 9z" fill="#64748B"/>
+            </marker>
+          </defs>
+
+          <!-- Left Source Column -->
+          <rect x="16" y="28" width="215" height="92" rx="12" fill="#FFF7F3" stroke="#FDBA74" stroke-width="1.5"/>
+          <text x="34" y="56" font-size="14" font-weight="700" fill="#0F172A">搜狗细胞词库 (.scel)</text>
+          <text x="34" y="78" font-size="11.5" fill="#475569">0x1540 拼音索引 + 0x2628 词组块</text>
+          <text x="34" y="99" font-size="11" font-family="monospace" fill="#C2410C">Little-Endian · UTF-16LE</text>
+
+          <rect x="16" y="148" width="215" height="92" rx="12" fill="#FFF7F3" stroke="#FDBA74" stroke-width="1.5"/>
+          <text x="34" y="176" font-size="14" font-weight="700" fill="#0F172A">搜狗自定义短语 (.ini)</text>
+          <text x="34" y="198" font-size="11.5" fill="#475569">单行 / 多行正文 + 19 个动态宏</text>
+          <text x="34" y="219" font-size="11" font-family="monospace" fill="#C2410C">code,rank=phrase / #macro</text>
+
+          <!-- Center Core Engine -->
+          <rect x="292" y="52" width="232" height="164" rx="16" fill="url(#coreGrad)"/>
+          <rect x="300" y="60" width="216" height="148" rx="11" fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1.2"/>
+          <text x="408" y="92" text-anchor="middle" font-size="15.5" font-weight="800" fill="#FFFFFF">sogou-dict-kit 引擎</text>
+          <text x="408" y="116" text-anchor="middle" font-size="11.5" fill="#FFEDD5">统一中间词条模型 (IR)</text>
+          <rect x="316" y="132" width="184" height="24" rx="6" fill="#FFFFFF" fill-opacity="0.16"/>
+          <text x="408" y="148" text-anchor="middle" font-size="11" fill="#FFFFFF">UTF-16LE ↔ UTF-8 无 BOM</text>
+          <rect x="316" y="164" width="184" height="24" rx="6" fill="#FFFFFF" fill-opacity="0.16"/>
+          <text x="408" y="180" text-anchor="middle" font-size="11" fill="#FFFFFF">词频保留 · 冲突体检 · 去重过滤</text>
+
+          <!-- Right Target Column -->
+          <rect x="586" y="14" width="218" height="54" rx="10" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.5"/>
+          <text x="602" y="37" font-size="13" font-weight="700" fill="#14532D">微软拼音 .dat (双向 ⇄)</text>
+          <text x="602" y="55" font-size="11" font-family="monospace" fill="#166534">mschxudp · Win10/Win11</text>
+
+          <rect x="586" y="80" width="218" height="54" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+          <text x="602" y="103" font-size="13" font-weight="700" fill="#1E3A8A">Rime .dict.yaml</text>
+          <text x="602" y="121" font-size="11" font-family="monospace" fill="#1D4ED8">小狼毫 / 鼠须管 · 带词频</text>
+
+          <rect x="586" y="146" width="218" height="54" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.5"/>
+          <text x="602" y="169" font-size="13" font-weight="700" fill="#4C1D95">macOS .plist</text>
+          <text x="602" y="187" font-size="11" font-family="monospace" fill="#6D28D9">拖入文本替换 · iCloud 同步</text>
+
+          <rect x="586" y="212" width="218" height="46" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+          <text x="602" y="239" font-size="12.5" font-weight="700" fill="#334155">通用数据：TXT / CSV / JSON</text>
+
+          <!-- Connectors -->
+          <path d="M231 74 C262 74, 260 112, 288 112" fill="none" stroke="#EA4C1D" stroke-width="2" marker-end="url(#arrOrange)"/>
+          <path d="M231 194 C262 194, 260 156, 288 156" fill="none" stroke="#EA4C1D" stroke-width="2" marker-start="url(#arrOrange)" marker-end="url(#arrOrange)"/>
+
+          <path d="M526 98 C556 98, 554 41, 582 41" fill="none" stroke="#EA4C1D" stroke-width="2" marker-start="url(#arrOrange)" marker-end="url(#arrOrange)"/>
+          <path d="M526 122 C556 122, 554 107, 582 107" fill="none" stroke="#64748B" stroke-width="1.8" marker-end="url(#arrSlate)"/>
+          <path d="M526 148 C556 148, 554 173, 582 173" fill="none" stroke="#64748B" stroke-width="1.8" marker-end="url(#arrSlate)"/>
+          <path d="M526 176 C556 176, 554 235, 582 235" fill="none" stroke="#64748B" stroke-width="1.8" marker-end="url(#arrSlate)"/>
+        </svg>
+        <div class="diagram-cap">图 1：sogou-dict-kit 统一中间模型与四大主流输入法格式双向转换流向</div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>目标输入法</th><th>文件格式</th><th>底层结构特点</th><th>迁移关键注意点</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>搜狗输入法</strong></td><td><code>.scel</code> / <code>Phrases.ini</code></td><td>二进制 UTF-16LE / 纯文本 INI</td><td>支持多行短语与动态时间宏；客户端内可直接挂载管理细胞词库</td></tr>
+            <tr><td><strong>Windows 微软拼音</strong></td><td><code>.dat</code> (<code>mschxudp</code>)</td><td>64 B 文件头 + <code>uint32</code> 偏移表 + UTF-16LE 记录（<code>+0x06</code> 存候选位，<code>+0x07</code> 为 <code>0x06</code>）</td><td>不支持换行多行短语；缩写仅限纯英文字母且建议 ≤ 32 字符</td></tr>
+            <tr><td><strong>Rime / 小狼毫 / 鼠须管</strong></td><td><code>.dict.yaml</code></td><td>YAML 头声明 + <code>词条&lt;Tab&gt;空格分词拼音&lt;Tab&gt;词频</code></td><td>必须保存为 <strong>UTF-8 无 BOM</strong>；YAML 头部缩进禁用 Tab；改后需「重新部署」</td></tr>
+            <tr><td><strong>macOS 系统原生</strong></td><td><code>.plist</code></td><td>标准 Apple Property List XML（<code>phrase</code> + <code>shortcut</code>）</td><td>拖入「系统设置 → 键盘 → 文本替换」即可批量生效并随 iCloud 同步到 iPhone/iPad</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>5.1 使用零依赖 Python 3 CLI 一键批处理</h3>
+      <div class="code-wrap">
+        <div class="code-head">
+          <span>bash · CLI 转换工作流</span>
+          <button class="code-copy" type="button" data-copy-code>复制命令</button>
+        </div>
+<pre><code><span class="tok-com"># 1. 查看任意 .scel / 微软 .dat / Phrases.ini 元数据与前 10 条词</span>
+python src/sogou_dict_kit.py inspect samples/sample_tech.scel --limit 10
+
+<span class="tok-com"># 2. 搜狗 .scel -> Windows 10/11 微软拼音 .dat (mschxudp)</span>
+python src/sogou_dict_kit.py convert samples/sample_tech.scel -o out/ms.dat --to mspinyin
+
+<span class="tok-com"># 3. 搜狗 .scel -> Rime .dict.yaml（支持词长过滤与自动去重）</span>
+python src/sogou_dict_kit.py convert samples/sample_tech.scel -o out/tech.dict.yaml --to rime --min-len 2
+
+<span class="tok-com"># 4. 微软拼音 .dat 反向转回搜狗 Phrases.ini</span>
+python src/sogou_dict_kit.py convert out/ms.dat -o out/Phrases.ini --to phrases
+
+<span class="tok-com"># 5. 体检 Phrases.ini（自动揪出候选位冲突与拼写错误的时间宏）</span>
+python src/sogou_dict_kit.py check-phrases samples/sample_phrases.ini</code></pre>
+      </div>
+
+      <h2 id="sec-troubleshoot"><span class="sec-num">06</span>Win11 / macOS 高频故障交互排障树</h2>
+      <p>按「先分场景定界 → 再查系统服务与权限 → 最后清理配置」的顺序排查，能避免盲目卸载重装丢失多年词库。点击下方症状标签可快速聚焦对应 3 步诊断方案：</p>
+
+      <div class="diag-filter" id="diagFilter" role="tablist" aria-label="故障症状筛选">
+        <button class="diag-pill active" type="button" data-diag="all">全部 5 类高频故障</button>
+        <button class="diag-pill" type="button" data-diag="no-cn">打不出中文</button>
+        <button class="diag-pill" type="button" data-diag="lag">Win11 打字卡顿</button>
+        <button class="diag-pill" type="button" data-diag="bar">状态栏消失</button>
+        <button class="diag-pill" type="button" data-diag="hotkey">快捷键冲突</button>
+        <button class="diag-pill" type="button" data-diag="mac">macOS 无法切换</button>
+      </div>
+
+      <div class="diag-list" id="diagList">
+        <div class="diag-card" data-diag-item="no-cn">
+          <div class="diag-head">
+            <strong>① 打不出中文 / 只能输入英文</strong>
+            <span class="diag-cause">高频根因：TSF 文本服务未起 / 游戏全屏拦截 / 误触 Caps</span>
+          </div>
+          <div class="diag-steps">
+            <div class="diag-step"><b>Step 1 · 快速定界</b>先打开系统自带「记事本」试打，确认是全系统失效还是仅单个游戏/软件异常。</div>
+            <div class="diag-step"><b>Step 2 · 拉起服务</b>按 <code>Win + R</code> 输入 <code>ctfmon.exe</code> 回车重启文本服务；全屏游戏切「无边框窗口」。</div>
+            <div class="diag-step"><b>Step 3 · 深入定位</b>若仍仅出英文，核对键盘布局与修复配置，参考 <a href="https://hz-sogou.com/fix/zhongwen">打不出中文全步骤排障</a>。</div>
+          </div>
+        </div>
+
+        <div class="diag-card" data-diag-item="lag">
+          <div class="diag-head">
+            <strong>② Win11 下打字卡顿或候选框延迟</strong>
+            <span class="diag-cause">高频根因：云输入网络阻塞 / 动态皮肤渲染 / 冗余细胞词库</span>
+          </div>
+          <div class="diag-steps">
+            <div class="diag-step"><b>Step 1 · 切静默基线</b>临时切回默认静态皮肤，关闭「云输入 / 智能联想」对比敲击响应延迟。</div>
+            <div class="diag-step"><b>Step 2 · 词库瘦身</b>进入「属性设置 → 词库」，停用长期不用的超大细胞词库并清理缓存。</div>
+            <div class="diag-step"><b>Step 3 · 排除显卡叠加</b>笔记本双显卡环境下关闭第三方帧率浮窗叠加，恢复低延迟上屏。</div>
+          </div>
+        </div>
+
+        <div class="diag-card" data-diag-item="bar">
+          <div class="diag-head">
+            <strong>③ 属性设置打不开 / 状态栏突然消失</strong>
+            <span class="diag-cause">高频根因：多屏高 DPI 坐标越界 / 托盘隐藏 / 进程假死</span>
+          </div>
+          <div class="diag-steps">
+            <div class="diag-step"><b>Step 1 · 托盘与快捷键</b>先确认中文输入状态已激活，按 <code>Ctrl+Shift+M</code> 呼出主菜单。</div>
+            <div class="diag-step"><b>Step 2 · 复位显示</b>从开始菜单入口打开「属性设置 → 外观」，重新勾选「显示状态栏」。</div>
+            <div class="diag-step"><b>Step 3 · 重启进程</b>在任务管理器结束残留输入法进程后重新切入任意输入框即可重建窗口坐标。</div>
+          </div>
+        </div>
+
+        <div class="diag-card" data-diag-item="hotkey">
+          <div class="diag-head">
+            <strong>④ 快捷键失效或与 VS Code / 微信冲突</strong>
+            <span class="diag-cause">高频根因：热键抢占（Ctrl+Shift+F / 空格）</span>
+          </div>
+          <div class="diag-steps">
+            <div class="diag-step"><b>Step 1 · 定位冲突键</b>IDE 全局搜索常用 <code>Ctrl+Shift+F</code>，与默认简繁切换热键直接撞车。</div>
+            <div class="diag-step"><b>Step 2 · 彻底解绑</b>打开「属性设置 → 按键」，取消勾选不常用的简繁、全半角及软键盘热键。</div>
+            <div class="diag-step"><b>Step 3 · 固定切法</b>建议系统级统一用 <code>Win + 空格</code> 切输入法、单按 <code>Shift</code> 切中英。</div>
+          </div>
+        </div>
+
+        <div class="diag-card" data-diag-item="mac">
+          <div class="diag-head">
+            <strong>⑤ macOS 安装后切不出来或无候选框</strong>
+            <span class="diag-cause">高频根因：未添加输入源 / 权限未授 / 进程缓存冲突</span>
+          </div>
+          <div class="diag-steps">
+            <div class="diag-step"><b>Step 1 · 添加输入源</b>前往「系统设置 → 键盘 → 输入法 → 编辑」，点击左下角 <code>+</code> 手动加入搜狗拼音。</div>
+            <div class="diag-step"><b>Step 2 · 检查切换键</b>使用 <code>Control + 空格</code> 或中/英切换键测试，并核对「快捷键 → 输入法」无冲突。</div>
+            <div class="diag-step"><b>Step 3 · 进程重载</b>在活动监视器退出输入法进程或注销重登，避免直接强删系统框架目录。</div>
+          </div>
+        </div>
+      </div>
+
+      <h2 id="sec-security"><span class="sec-num">07</span>安装包安全核验与清爽使用收口清单</h2>
+      <p>第三方下载站常见的二次封装下载器是全家桶与弹窗失控的主要源头。部署新设备时建议坚持三条工程底线：</p>
+      <ol>
+        <li><strong>认准官方源与数字签名</strong>：优先从官方服务器下载原版安装包（各系统官方入口可对照 <a href="https://hz-sogou.com/download">搜狗输入法全平台官方下载汇总</a>）。下载完成后右键查看「属性 → 数字签名」，确认签发主体合法有效；若系统 SmartScreen 或安全软件明确告警拦截，<strong>应立即中止安装并删除文件</strong>，切勿强行放行来路不明的修改包。</li>
+        <li><strong>安装向导逐页核对勾选项</strong>：展开自定义安装界面，按需取消捆绑组件与默认页勾选。</li>
+        <li><strong>装完 3 分钟清爽收口</strong>：打开「属性设置 → 高级 / 外观」，按个人偏好关闭「每日新词」「皮肤推荐」「热点弹窗」等推送项，即可长期保持干净低打扰的日常打字环境。</li>
+      </ol>
+
+      <h2 id="sec-refs"><span class="sec-num">08</span>延伸图文教程与配套中文知识库</h2>
+      <p>本开源仓库专注底层二进制规范、零依赖转换代码与工程排障；如需各系统界面截图指引或更细分的问答检索，可结合以下中文图文专题查阅：</p>
+
+      <div class="ref-grid">
+        <a class="ref-card" href="https://hz-sogou.com/">
+          <strong>搜狗输入法下载与使用知识库 <span>↗</span></strong>
+          <span>全平台版本指引、安装配置与多端使用图文总入口（hz-sogou.com）</span>
+        </a>
+        <a class="ref-card" href="https://hz-sogou.com/ciku/">
+          <strong>25 大行业细胞词库合集专区 <span>↗</span></strong>
+          <span>编程、医学、法律、金融等垂直专业词库检索与客户端挂载路径</span>
+        </a>
+        <a class="ref-card" href="https://hz-sogou.com/setup/duanyu">
+          <strong>自定义短语配置与同步指南 <span>↗</span></strong>
+          <span>Windows 与 Mac 端配置界面定位、导入导出与多设备云同步排查</span>
+        </a>
+        <a class="ref-card" href="https://hz-sogou.com/help/">
+          <strong>200+ 篇高频问题帮助中心 <span>↗</span></strong>
+          <span>覆盖拼音/五笔/双拼、皮肤更换、隐私权限管控与多端故障修复</span>
+        </a>
+        <a class="ref-card" href="https://github.com/rime/home" target="_blank" rel="noopener">
+          <strong>Rime 中州韵输入法引擎官方仓库 <span>↗</span></strong>
+          <span>小狼毫 / 鼠须管开源框架文档、YAML 词典规范与社区方案索引</span>
+        </a>
+        <a class="ref-card" href="https://yuchenzhul9205-lab.github.io/chinese-ime-guide-2026/" target="_blank" rel="noopener">
+          <strong>2026 中文输入法深度横评与零打扰调优指南 <span>↗</span></strong>
+          <span>搜狗 / 微软拼音 / 微信输入法 / Rime 实测对比、隐私隔离与 3 分钟清爽配置</span>
+        </a>
+      </div>
+    </article>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-links">
+    <a href="./index.html">技术手册</a>
+    <a href="./tool.html">离线工具箱</a>
+    <a href="#sec-scel">.scel 规范</a>
+    <a href="#sec-phrases">动态时间宏</a>
+    <a href="https://hz-sogou.com/" target="_blank" rel="noopener">配套中文知识库 ↗</a>
+  </div>
+  <div>sogou-dict-kit · 开源中文输入法词库规范与工具项目（MIT License）· 第三方技术资料，与软件厂商无隶属关系。</div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  const VALID_MACROS = new Set([
+    '$year','$year_yy','$year_cn','$month','$month_mm','$month_cn',
+    '$day','$day_dd','$day_cn','$weekday','$weekday_cn',
+    '$fullhour','$halfhour','$ampm','$minute','$second',
+    '$lunaryear','$lunarmonth','$lunarday'
+  ]);
+
+  function evalSogouMacro(raw) {
+    if (!raw.startsWith('#')) return raw;
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const cnDigits = ['〇','一','二','三','四','五','六','七','八','九'];
+    const cnWeek = ['日','一','二','三','四','五','六'];
+    const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+    const h = now.getHours(), mi = now.getMinutes(), s = now.getSeconds();
+    const cnNum = n => n <= 10 ? (n === 10 ? '十' : cnDigits[n]) : (n < 20 ? '十' + cnDigits[n - 10] : cnDigits[Math.floor(n / 10)] + '十' + (n % 10 ? cnDigits[n % 10] : ''));
+    const map = {
+      '$year_yy': String(y).slice(-2),
+      '$year_cn': String(y).split('').map(c => cnDigits[+c]).join(''),
+      '$year': String(y),
+      '$month_mm': pad(m),
+      '$month_cn': cnNum(m),
+      '$month': String(m),
+      '$day_dd': pad(d),
+      '$day_cn': cnNum(d),
+      '$day': String(d),
+      '$weekday_cn': cnWeek[now.getDay()],
+      '$weekday': String(now.getDay() === 0 ? 7 : now.getDay()),
+      '$fullhour': pad(h),
+      '$halfhour': pad(h % 12 || 12),
+      '$ampm': h < 12 ? 'AM' : 'PM',
+      '$minute': pad(mi),
+      '$second': pad(s),
+      '$lunaryear': '丙午',
+      '$lunarmonth': '冬',
+      '$lunarday': '十二'
+    };
+    let out = raw.slice(1).replace(/\\n/g, '\n');
+    Object.keys(map).sort((a, b) => b.length - a.length).forEach(k => {
+      out = out.split(k).join(map[k]);
+    });
+    return out;
+  }
+
+  // 1. Reading Progress Bar & Active TOC Scroll-Spy
+  const bar = document.getElementById('readProgress');
+  function updateProgress() {
+    const h = document.documentElement;
+    const max = Math.max(1, h.scrollHeight - h.clientHeight);
+    bar.style.width = Math.min(100, (window.scrollY / max) * 100).toFixed(2) + '%';
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  updateProgress();
+
+  const tocLinks = Array.from(document.querySelectorAll('#tocList a'));
+  const sections = tocLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(ent => {
+        if (ent.isIntersecting) {
+          tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + ent.target.id));
+        }
+      });
+    }, { rootMargin: '-18% 0px -70% 0px', threshold: 0 });
+    sections.forEach(s => io.observe(s));
+  }
+
+  // 2. Hero Preview Tabs + Live Clock
+  document.getElementById('heroMacroRq').textContent = evalSogouMacro('#$year年$month月$day日');
+  document.getElementById('heroMacroSj').textContent = evalSogouMacro('#$year-$month_mm-$day_dd $fullhour:$minute');
+  document.querySelectorAll('.win-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.win-tab').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+      document.querySelectorAll('.win-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+      document.getElementById('wpanel-' + btn.dataset.wtab).classList.add('active');
+    });
+  });
+
+  // 3. Interactive .scel Binary Memory Map Explorer
+  const SCEL_SEGS = [
+    {
+      title: '0x0000 – 0x012F · 文件头魔数区',
+      len: '304 Bytes',
+      enc: 'Raw Magic Bytes',
+      hex: '40 15 00 00  44 43 53 01  01 00 00 00  00 00 00 00 ...',
+      desc: '任何标准 .scel 文件前 4 字节固定为 40 15 00 00，紧跟 44 43 53 01。解析器第一时间校验这 4 字节，即可准确拦截非 .scel 文件或网页误存的 HTML 错误页。'
+    },
+    {
+      title: '0x0130 – 0x0337 · 词库名称区',
+      len: '520 Bytes',
+      enc: 'UTF-16LE (Null-Terminated)',
+      hex: '73 00 6F 00 67 00 6F 00 75 00 2D 00 64 00 69 00 ... 00 00',
+      desc: '存放词库中文/英文标题（如「sogou-dict-kit 开发运维示例词库」），每 2 字节为一个 UTF-16LE 码元，遇到 0x0000 即停止读取，剩余空间填零补齐。'
+    },
+    {
+      title: '0x0338 – 0x053F · 词库分类区',
+      len: '520 Bytes',
+      enc: 'UTF-16LE',
+      hex: 'A1 8B 97 7B 3A 67 0E 4E 9E 52 6C 51 00 00 ...',
+      desc: '记录所属行业类别（示例解码为「计算机与办公」）。客户端导入细胞词库时会依据该字段自动归档，也便于 CLI 工具按行业做批量分类整理。'
+    },
+    {
+      title: '0x0540 – 0x0D3F · 词库描述说明区',
+      len: '2048 Bytes',
+      enc: 'UTF-16LE (含 \\r / 全角空格)',
+      hex: '07 68 C6 51 20 00 55 00 54 00 46 00 2D 00 31 00 36 00 ...',
+      desc: '最多可容纳约 1000 个汉字的说明文案。官方词库常夹杂回车符 \\r 与全角空格 \\u3000，解码时统一归一化为 \\n 与普通空格即可整洁展示。'
+    },
+    {
+      title: '0x0D40 – 0x153F · 词库示例词区',
+      len: '2048 Bytes',
+      enc: 'UTF-16LE',
+      hex: 'B9 5B 68 56 16 7F 92 63 20 00 CD 53 11 54 E3 4E 06 74 ...',
+      desc: '展示代表性样例词（示例解码为「容器编排 反向代理 细胞词库 自定义短语」），用于客户端词库预览卡片，不影响下方实际词组解析。'
+    },
+    {
+      title: '0x1540 – 0x2627 · 全局拼音索引表',
+      len: '4328 Bytes',
+      enc: 'Magic 9D 01 00 00 + [u16 id][u16 len][UTF-16LE]',
+      hex: '9D 01 00 00 | 00 00 02 00 61 00 ("a") | 01 00 04 00 61 00 69 00 ("ai") ...',
+      desc: '跳过开头 4 字节魔数 9D 01 00 00 后循环建立 id → 音节映射表（约 413 个汉语拼音音节）。词组区只需保存 2 字节音节编号，大幅压缩文件体积。'
+    },
+    {
+      title: '0x2628 – EOF · 中文同音词组数据区',
+      len: '变长（至文件末尾）',
+      enc: '[u16 same][u16 py_len][u16 py_ids[]] × words',
+      hex: '01 00 08 00 [03 00 0A 00 02 00 09 00] | 08 00 B9 5B 68 56 16 7F 92 63 | 0A 00 D4 03 ...',
+      desc: '每块先读 same_count 与拼音字节数，查拼音表还原完整拼音（如 rong\'qi\'bian\'pai），再循环读取词条 UTF-16LE 字节与 10 字节扩展区（前 2 字节即 uint16 词频权重 0x03D4 = 980）。'
+    }
+  ];
+
+  const insTitle = document.getElementById('insTitle');
+  const insLen = document.getElementById('insLen');
+  const insEnc = document.getElementById('insEnc');
+  const insHex = document.getElementById('insHex');
+  const insDesc = document.getElementById('insDesc');
+  document.querySelectorAll('.mem-seg').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mem-seg').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const d = SCEL_SEGS[Number(btn.dataset.seg)];
+      insTitle.textContent = d.title;
+      insLen.textContent = d.len;
+      insEnc.textContent = d.enc;
+      insHex.textContent = d.hex;
+      insDesc.textContent = d.desc;
+    });
+  });
+
+  // 4. Interactive Macro Live Playground
+  const macroInput = document.getElementById('liveMacroInput');
+  const macroResult = document.getElementById('liveMacroResult');
+  const macroStatus = document.getElementById('liveMacroStatus');
+
+  function updateMacroLab() {
+    const line = macroInput.value.trim();
+    const eq = line.indexOf('=');
+    const expr = eq >= 0 ? line.slice(eq + 1) : line;
+    macroResult.textContent = evalSogouMacro(expr) || '(空内容)';
+    const tokens = expr.startsWith('#') ? (expr.match(/\$[a-zA-Z_]+/g) || []) : [];
+    const bad = tokens.filter(t => !VALID_MACROS.has(t));
+    if (!expr.startsWith('#')) {
+      macroStatus.className = 'macro-status warn';
+      macroStatus.textContent = '提示：静态普通短语（如需启用动态时间宏，等号后请以 # 开头）。';
+    } else if (bad.length) {
+      macroStatus.className = 'macro-status warn';
+      macroStatus.textContent = '告警：检测到未识别的宏变量 ' + bad.join('、') + '，导入后将原样输出而不会替换。';
+    } else {
+      macroStatus.className = 'macro-status';
+      macroStatus.textContent = '语法校验通过：已识别 ' + tokens.length + ' 个合法时间宏变量，均受搜狗客户端原生支持。';
+    }
+  }
+  macroInput.addEventListener('input', updateMacroLab);
+  document.querySelectorAll('#macroChips .macro-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#macroChips .macro-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      macroInput.value = chip.dataset.expr;
+      updateMacroLab();
+    });
+  });
+  document.getElementById('btnCopyMacroLine').addEventListener('click', function () {
+    copyText(macroInput.value, this, '复制定义行');
+  });
+  updateMacroLab();
+
+  // 5. Interactive Troubleshooting Symptom Filter
+  const diagCards = Array.from(document.querySelectorAll('[data-diag-item]'));
+  document.querySelectorAll('#diagFilter .diag-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('#diagFilter .diag-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      const target = pill.dataset.diag;
+      diagCards.forEach(card => {
+        if (target === 'all') {
+          card.classList.remove('highlight', 'dim');
+        } else if (card.dataset.diagItem === target) {
+          card.classList.add('highlight');
+          card.classList.remove('dim');
+        } else {
+          card.classList.remove('highlight');
+          card.classList.add('dim');
+        }
+      });
+    });
+  });
+
+  // 6. Copy Helpers (Paths & Code Blocks)
+  function copyText(text, btn, defaultLabel) {
+    const done = () => {
+      const old = defaultLabel || btn.textContent;
+      btn.textContent = '已复制 ✓';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = old; btn.classList.remove('copied'); }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(done);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove(); done();
+    }
+  }
+
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', () => copyText(btn.dataset.copy, btn, '复制'));
+  });
+  document.querySelectorAll('[data-copy-code]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const code = btn.closest('.code-wrap').querySelector('pre').innerText;
+      copyText(code, btn, btn.textContent);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://yuchenzhul9205-lab.github.io/sogou-dict-kit/sitemap.xml

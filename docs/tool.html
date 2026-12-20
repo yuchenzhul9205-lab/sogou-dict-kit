@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>搜狗词库 (.scel / Phrases.ini) 与微软拼音 (.dat) / Rime 离线转换工具箱</title>
+  <meta name="description" content="纯前端 100% 本地运行的搜狗输入法开源工具箱：支持二进制 .scel 细胞词库解析、Windows 10/11 微软拼音 mschxudp .dat 双向读写、Phrases.ini 冲突体检与动态时间宏实时预览、Rime .dict.yaml 及 macOS .plist 导出。">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/tool.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="搜狗词库 (.scel / Phrases.ini) 与微软拼音 (.dat) / Rime 离线转换工具箱">
+  <meta property="og:description" content="100% 浏览器本地运行的中文输入法词库双向转换工具：支持 .scel 二进制解析、微软拼音 mschxudp .dat 读写、Phrases.ini 冲突体检与时间宏实时预览。">
+  <meta property="og:url" content="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/tool.html">
+  <meta property="og:image" content="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/assets/preview-tool.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2">
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "sogou-dict-kit 搜狗词库与自定义短语离线转换工具箱",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "All (Browser Local)",
+    "description": "纯本地零上传的搜狗细胞词库 (.scel)、Phrases.ini 自定义短语、微软拼音 mschxudp (.dat)、Rime (.dict.yaml) 与 macOS (.plist) 跨平台转换与体检工具。",
+    "inLanguage": "zh-CN",
+    "license": "https://opensource.org/licenses/MIT"
+  }
+  </script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="./index.html" aria-label="sogou-dict-kit 首页">
+      <svg class="brand-logo" viewBox="0 0 64 64" width="34" height="34" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nav-bg-tool" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FF7838"/>
+            <stop offset="52%" stop-color="#EA4C1D"/>
+            <stop offset="100%" stop-color="#C42F0E"/>
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#nav-bg-tool)"/>
+        <rect x="7.5" y="7.5" width="49" height="45" rx="11.5" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="1.5"/>
+        <rect x="16" y="16" width="14" height="4.2" rx="2.1" fill="#FFFFFF"/>
+        <rect x="34" y="16" width="14" height="4.2" rx="2.1" fill="#FFFFFF" fill-opacity="0.62"/>
+        <rect x="16" y="23.5" width="21" height="3.6" rx="1.8" fill="#FFFFFF" fill-opacity="0.84"/>
+        <circle cx="44" cy="25.3" r="2.2" fill="#FFE0C2"/>
+        <path d="M16 37.5H45.5M45.5 37.5L40 32.2M45.5 37.5L40 42.8" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M48 46.8H18.5M18.5 46.8L24 41.5M18.5 46.8L24 52.1" stroke="#FFE4CE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">sogou-dict-kit <span class="brand-ver">离线版</span></span>
+        <span class="brand-sub">100% 浏览器本地内存解析 · 零上传</span>
+      </span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="./index.html">技术手册</a>
+      <a class="active" href="./tool.html">离线工具箱</a>
+      <a href="./index.html#sec-scel">.scel 规范</a>
+      <a href="./index.html#sec-troubleshoot">排障树</a>
+      <a href="https://hz-sogou.com/" target="_blank" rel="noopener">中文知识库 ↗</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero hero-compact">
+  <div class="hero-in">
+    <span class="hero-kicker"><span class="hero-dot"></span>纯本地离线运算 · 断网可用 · MIT 开源</span>
+    <h1>搜狗词库 (<span class="accent-text">.scel</span>) 与自定义短语跨平台转换工具箱</h1>
+    <p class="hero-lead">所有二进制解包与封装均在浏览器本地内存完成，绝不上传个人词库、邮箱或短语。原生支持搜狗 <code>.scel</code> / <code>Phrases.ini</code>、Windows 10/11 微软拼音 <code>mschxudp .dat</code> 双向读写、Rime <code>.dict.yaml</code> 与 macOS <code>.plist</code>。</p>
+  </div>
+</section>
+
+<main class="container" id="workspace">
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" type="button" data-tab="converter" role="tab" aria-selected="true">1. 词库双向转换器（.scel / 微软 .dat / .ini）</button>
+    <button class="tab-btn" type="button" data-tab="phrases" role="tab" aria-selected="false">2. Phrases.ini 可视化体检 &amp; 时间宏预览</button>
+  </div>
+
+  <!-- TAB 1: Binary & Text Converter -->
+  <section class="panel tab-pane active" id="pane-converter">
+    <div class="dropzone" id="dropzone">
+      <div class="drop-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <strong>拖拽或点击选择本地词库 / 短语文件</strong>
+      <span>自动识别二进制魔数，支持解包预览、关键词筛选、词长过滤与多格式一键导出</span>
+      <div class="fmt-badges">
+        <span class="fmt-badge">.scel 搜狗细胞词库</span>
+        <span class="fmt-badge">.dat 微软拼音 mschxudp</span>
+        <span class="fmt-badge">Phrases.ini 自定义短语</span>
+      </div>
+      <input type="file" id="fileInput" accept=".scel,.dat,.ini,.txt" style="display:none">
+    </div>
+
+    <div class="toolbar">
+      <button class="btn btn-primary btn-sm" type="button" id="btnLoadSampleScel">一键生成并载入真实示例 .scel</button>
+      <button class="btn btn-outline btn-sm" type="button" id="btnDownloadSampleScel">下载该示例 .scel 原文件</button>
+      <button class="btn btn-outline btn-sm" type="button" id="btnLoadSampleDat">载入示例微软拼音 .dat 测试反向解析</button>
+    </div>
+
+    <div id="convStatus" class="callout callout-info" style="display:none"></div>
+
+    <div id="convResults" style="display:none">
+      <div class="stat-grid" id="statGrid"></div>
+
+      <div class="toolbar">
+        <input type="text" id="filterQuery" placeholder="搜索词条或拼音…" style="min-width:210px">
+        <label style="font-size:13.5px;color:var(--muted)">词长 <input type="number" id="minLen" value="1" min="1" max="30" style="width:58px"> - <input type="number" id="maxLen" value="32" min="1" max="128" style="width:64px"></label>
+        <label style="font-size:13.5px;color:var(--muted)"><input type="checkbox" id="chkDedup" checked> 自动去重</label>
+        <select id="txtMode" aria-label="TXT导出格式">
+          <option value="word_code_freq">TXT: 词条[Tab]拼音[Tab]词频</option>
+          <option value="code_word">TXT: 拼音[Tab]词条</option>
+          <option value="word_only">TXT: 仅词条（每行一个）</option>
+        </select>
+        <span id="filteredSummary" style="font-size:13px;color:var(--subtle);margin-left:auto"></span>
+      </div>
+
+      <div class="tbl-wrap" style="max-height:360px;overflow-y:auto">
+        <table>
+          <thead>
+            <tr><th style="width:60px">#</th><th>词条 / 短语</th><th>拼音 / 缩写编码</th><th style="width:80px">候选位</th><th style="width:90px">词频</th></tr>
+          </thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+
+      <div class="export-bar">
+        <button class="btn btn-primary btn-sm" type="button" data-export="phrases">导出搜狗 Phrases.ini</button>
+        <button class="btn btn-primary btn-sm" type="button" data-export="mspinyin">导出微软拼音 .dat (mschxudp)</button>
+        <button class="btn btn-outline btn-sm" type="button" data-export="rime">导出 Rime .dict.yaml</button>
+        <button class="btn btn-outline btn-sm" type="button" data-export="plist">导出 macOS .plist</button>
+        <button class="btn btn-outline btn-sm" type="button" data-export="txt">导出纯文本 .txt</button>
+        <button class="btn btn-outline btn-sm" type="button" data-export="csv">导出 .csv</button>
+        <button class="btn btn-outline btn-sm" type="button" data-export="json">导出 .json</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: Phrases.ini Editor, Linter & Macro Evaluator -->
+  <section class="panel tab-pane" id="pane-phrases">
+    <div class="toolbar" style="margin-top:0">
+      <strong style="font-size:14px;color:var(--text)">快速加载实战模板：</strong>
+      <button class="btn btn-outline btn-sm" type="button" data-tpl="datetime">动态日期时间宏</button>
+      <button class="btn btn-outline btn-sm" type="button" data-tpl="dev">程序员 Git/Docker 缩写</button>
+      <button class="btn btn-outline btn-sm" type="button" data-tpl="office">办公符号与周报落款</button>
+      <button class="btn btn-outline btn-sm" type="button" data-tpl="conflict">载入含冲突用例（测试体检）</button>
+    </div>
+
+    <textarea id="phrasesEditor" class="editor" spellcheck="false" aria-label="Phrases.ini 编辑区"></textarea>
+
+    <div id="lintBox" class="callout callout-tip" style="margin-top:14px"></div>
+
+    <h3 style="margin:20px 0 8px;font-size:16px">实时解析与动态时间宏预览（基于本机当前时间）</h3>
+    <div class="tbl-wrap" style="max-height:320px;overflow-y:auto">
+      <table>
+        <thead>
+          <tr><th style="width:110px">触发缩写</th><th style="width:80px">候选位</th><th>原始定义</th><th>实际输入展开效果</th><th style="width:94px">体检状态</th></tr>
+        </thead>
+        <tbody id="phrasesPreviewBody"></tbody>
+      </table>
+    </div>
+
+    <div class="export-bar">
+      <button class="btn btn-primary btn-sm" type="button" id="btnExpIni">下载搜狗 Phrases.ini</button>
+      <button class="btn btn-primary btn-sm" type="button" id="btnExpIniDat">转为微软拼音 .dat</button>
+      <button class="btn btn-outline btn-sm" type="button" id="btnExpIniRime">转为 Rime .dict.yaml</button>
+      <button class="btn btn-outline btn-sm" type="button" id="btnExpIniPlist">转为 macOS .plist</button>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top:24px">
+    <h2 style="margin:0 0 6px;font-size:18px;border:none;padding:0">导出后怎么导入四大输入法？</h2>
+    <p style="margin:0 0 12px;font-size:14px;color:var(--subtle)">完整二进制规范与排障步骤请参阅 <a href="./index.html">技术手册</a>，界面截图步骤可查阅配套知识库：</p>
+    <div class="guide-cards">
+      <div class="guide-card">
+        <strong>搜狗输入法（Windows / Mac）</strong>
+        状态栏右键 →「属性设置」→「高级」→「自定义短语设置」→「直接编辑配置文件 / 导入」加载 <code>Phrases.ini</code>；详细入口见 <a href="https://hz-sogou.com/setup/duanyu">自定义短语设置指南</a> 与 <a href="https://hz-sogou.com/gu/ciku-guanli">细胞词库导入教程</a>。
+      </div>
+      <div class="guide-card">
+        <strong>Windows 10 / 11 微软拼音</strong>
+        系统「设置 → 时间和语言 → 语言和区域 → 中文(简体) → 微软拼音 → 词库和自学习 → 添加或编辑自定义短语 → 导入」，选中生成的 <code>.dat</code> 文件即可。
+      </div>
+      <div class="guide-card">
+        <strong>Rime（小狼毫 / 鼠须管）</strong>
+        将导出的 <code>.dict.yaml</code>（UTF-8 无 BOM）放入用户目录，在主词典 <code>import_tables</code> 中引入后点击「重新部署」立即生效。
+      </div>
+      <div class="guide-card">
+        <strong>macOS 系统原生文本替换</strong>
+        打开「系统设置 → 键盘 → 文本替换」，直接将导出的 <code>.plist</code> 文件拖入列表即可批量生效，并自动经 iCloud 同步至 iPhone/iPad。
+      </div>
+    </div>
+    <p style="margin:14px 0 0;font-size:13.5px;color:var(--subtle)">如需按行业挑选细胞词库或核对官方安装源，可查阅 <a href="https://hz-sogou.com/ciku/">25 大行业细胞词库目录</a> 或 <a href="https://hz-sogou.com/download">全平台官方下载汇总</a>。</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-links">
+    <a href="./index.html">完整技术手册</a>
+    <a href="./tool.html">离线工具箱</a>
+    <a href="./index.html#sec-scel">.scel 二进制规范</a>
+    <a href="https://hz-sogou.com/" target="_blank" rel="noopener">配套中文知识库 ↗</a>
+  </div>
+  <div>sogou-dict-kit · MIT Open Source · 纯本地浏览器解析，不收集任何词库内容。搜狗输入法及相关商标归原权利人所有。</div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  const VALID_MACROS = new Set([
+    '$year','$year_yy','$year_cn','$month','$month_mm','$month_cn',
+    '$day','$day_dd','$day_cn','$weekday','$weekday_cn',
+    '$fullhour','$halfhour','$ampm','$minute','$second',
+    '$lunaryear','$lunarmonth','$lunarday'
+  ]);
+
+  const SAMPLE_ENTRIES = [
+    { word: '容器编排', code: "rong'qi'bian'pai", rank: 1, freq: 980 },
+    { word: '反向代理', code: "fan'xiang'dai'li", rank: 1, freq: 950 },
+    { word: '负载均衡', code: "fu'zai'jun'heng", rank: 1, freq: 910 },
+    { word: '增量备份', code: "zeng'liang'bei'fen", rank: 1, freq: 880 },
+    { word: '结构化数据', code: "jie'gou'hua'shu'ju", rank: 1, freq: 860 },
+    { word: '细胞词库', code: "xi'bao'ci'ku", rank: 1, freq: 940 },
+    { word: '自定义短语', code: "zi'ding'yi'duan'yu", rank: 1, freq: 930 },
+    { word: '模糊音设置', code: "mo'hu'yin'she'zhi", rank: 1, freq: 820 },
+    { word: '双拼方案', code: "shuang'pin'fang'an", rank: 1, freq: 830 },
+    { word: '无损迁移', code: "wu'sun'qian'yi", rank: 1, freq: 810 },
+    { word: '静态部署', code: "jing'tai'bu'shu", rank: 1, freq: 790 },
+    { word: '边缘缓存', code: "bian'yuan'huan'cun", rank: 1, freq: 840 }
+  ];
+
+  function decodeUtf16LEZ(u8, start, end) {
+    let out = '';
+    const limit = end - ((end - start) % 2);
+    for (let i = start; i < limit; i += 2) {
+      const cu = u8[i] | (u8[i + 1] << 8);
+      if (cu === 0) break;
+      out += String.fromCharCode(cu);
+    }
+    return out.replace(/\r\n?/g, '\n').replace(/\u3000/g, ' ').trim();
+  }
+
+  function encodeUtf16LE(str, nullTerminate) {
+    const len = str.length * 2 + (nullTerminate ? 2 : 0);
+    const out = new Uint8Array(len);
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      out[i * 2] = c & 0xff;
+      out[i * 2 + 1] = (c >> 8) & 0xff;
+    }
+    return out;
+  }
+
+  function parseScel(buf) {
+    const u8 = new Uint8Array(buf);
+    const dv = new DataView(buf);
+    if (u8.length < 0x2628 || u8[0] !== 0x40 || u8[1] !== 0x15 || u8[2] !== 0x00 || u8[3] !== 0x00) {
+      throw new Error('不是有效的搜狗 .scel 二进制文件（缺少 40 15 00 00 文件头）');
+    }
+    const meta = {
+      format: '搜狗细胞词库 (.scel)',
+      name: decodeUtf16LEZ(u8, 0x130, 0x338) || '未命名词库',
+      category: decodeUtf16LEZ(u8, 0x338, 0x540) || '-',
+      desc: decodeUtf16LEZ(u8, 0x540, 0xD40) || '-',
+      pinyinCount: 0
+    };
+    let pos = 0x1540;
+    if (u8[pos] === 0x9d && u8[pos + 1] === 0x01 && u8[pos + 2] === 0x00 && u8[pos + 3] === 0x00) {
+      pos += 4;
+    }
+    const pyTable = new Map();
+    while (pos + 4 <= 0x2628) {
+      const idx = dv.getUint16(pos, true);
+      const len = dv.getUint16(pos + 2, true);
+      pos += 4;
+      if (len === 0 || pos + len > 0x2628) break;
+      pyTable.set(idx, decodeUtf16LEZ(u8, pos, pos + len));
+      pos += len;
+    }
+    meta.pinyinCount = pyTable.size;
+
+    pos = 0x2628;
+    const entries = [];
+    while (pos + 4 <= u8.length) {
+      const sameCount = dv.getUint16(pos, true);
+      const pyBytesLen = dv.getUint16(pos + 2, true);
+      pos += 4;
+      if (sameCount === 0 || pyBytesLen === 0 || pos + pyBytesLen > u8.length) break;
+      const syls = [];
+      for (let off = 0; off + 1 < pyBytesLen; off += 2) {
+        const s = pyTable.get(dv.getUint16(pos + off, true));
+        if (s) syls.push(s);
+      }
+      pos += pyBytesLen;
+      const code = syls.join("'");
+      for (let r = 1; r <= sameCount; r++) {
+        if (pos + 2 > u8.length) break;
+        const wLen = dv.getUint16(pos, true);
+        pos += 2;
+        if (pos + wLen > u8.length) break;
+        const word = decodeUtf16LEZ(u8, pos, pos + wLen);
+        pos += wLen;
+        if (pos + 2 > u8.length) break;
+        const extLen = dv.getUint16(pos, true);
+        pos += 2;
+        if (pos + extLen > u8.length) break;
+        const freq = extLen >= 2 ? dv.getUint16(pos, true) : 1;
+        pos += extLen;
+        if (word) entries.push({ word, code, rank: Math.min(r, 9), freq: Math.max(1, freq) });
+      }
+    }
+    return { meta, entries };
+  }
+
+  function buildSampleScel(entries) {
+    const header = new Uint8Array(0x1540);
+    const magic = [0x40, 0x15, 0x00, 0x00, 0x44, 0x43, 0x53, 0x01, 0x01, 0x00, 0x00, 0x00];
+    header.set(magic, 0);
+    header.set(encodeUtf16LE('sogou-dict-kit 开发运维示例词库', true), 0x130);
+    header.set(encodeUtf16LE('计算机与办公', true), 0x338);
+    header.set(encodeUtf16LE('标准 UTF-16LE 二进制 .scel 演示词库', true), 0x540);
+    header.set(encodeUtf16LE('容器编排 反向代理 细胞词库 自定义短语', true), 0xD40);
+
+    const sylSet = Array.from(new Set(entries.flatMap(e => e.code.split(/['\s]+/).filter(Boolean)))).sort();
+    const pyMap = new Map(sylSet.map((s, i) => [s, i]));
+    const pySec = new Uint8Array(0x2628 - 0x1540);
+    const pyDv = new DataView(pySec.buffer);
+    pySec.set([0x9d, 0x01, 0x00, 0x00], 0);
+    let cur = 4;
+    for (const [s, idx] of pyMap.entries()) {
+      const sb = encodeUtf16LE(s, false);
+      pyDv.setUint16(cur, idx, true);
+      pyDv.setUint16(cur + 2, sb.length, true);
+      pySec.set(sb, cur + 4);
+      cur += 4 + sb.length;
+    }
+
+    const chunks = [header, pySec];
+    for (const e of entries) {
+      const ids = e.code.split(/['\s]+/).filter(Boolean).map(s => pyMap.get(s));
+      const wb = encodeUtf16LE(e.word, false);
+      const rec = new Uint8Array(4 + ids.length * 2 + 2 + wb.length + 12);
+      const rdv = new DataView(rec.buffer);
+      let p = 0;
+      rdv.setUint16(p, 1, true); p += 2;
+      rdv.setUint16(p, ids.length * 2, true); p += 2;
+      for (const id of ids) { rdv.setUint16(p, id, true); p += 2; }
+      rdv.setUint16(p, wb.length, true); p += 2;
+      rec.set(wb, p); p += wb.length;
+      rdv.setUint16(p, 10, true); p += 2;
+      rdv.setUint16(p, Math.min(65535, Math.max(1, e.freq)), true);
+      chunks.push(rec);
+    }
+    const total = chunks.reduce((a, b) => a + b.length, 0);
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const c of chunks) { out.set(c, off); off += c.length; }
+    return out;
+  }
+
+  function parseMsPinyinDat(buf) {
+    const u8 = new Uint8Array(buf);
+    const dv = new DataView(buf);
+    const magic = String.fromCharCode(...u8.slice(0, 8));
+    if (u8.length < 0x40 || magic !== 'mschxudp') {
+      throw new Error('不是有效的微软拼音 .dat 文件（缺少 mschxudp 文件头）');
+    }
+    const offsetStart = dv.getUint32(0x0c, true);
+    const phraseStart = dv.getUint32(0x10, true);
+    const phraseEnd = dv.getUint32(0x14, true);
+    const count = dv.getUint32(0x18, true);
+    const entries = [];
+    for (let i = 0; i < count; i++) {
+      const rel = dv.getUint32(offsetStart + i * 4, true);
+      const recPos = phraseStart + rel;
+      if (recPos + 0x10 > u8.length) break;
+      const wordRel = dv.getUint16(recPos + 4, true);
+      const rank = Math.max(1, Math.min(9, u8[recPos + 6] || 1));
+      const pyStart = recPos + 0x10;
+      const wordStart = recPos + wordRel;
+      const nextLim = (i + 1 === count) ? phraseEnd : (phraseStart + dv.getUint32(offsetStart + (i + 1) * 4, true));
+      const code = decodeUtf16LEZ(u8, pyStart, wordStart);
+      const word = decodeUtf16LEZ(u8, wordStart, Math.min(nextLim, u8.length));
+      if (code && word) entries.push({ word, code, rank, freq: 100 });
+    }
+    return {
+      meta: { format: '微软拼音短语 (.dat / mschxudp)', name: 'UserDefinedPhrase.dat', category: 'Windows 10/11', desc: 'mschxudp 二进制自定义短语', pinyinCount: count },
+      entries
+    };
+  }
+
+  function buildMsPinyinDat(entries) {
+    const valid = [];
+    for (const e of entries) {
+      const code = (e.code || '').replace(/[^a-zA-Z']/g, '').replace(/'/g, '').toLowerCase();
+      const word = (e.word || '').replace(/\r?\n/g, ' ').trim();
+      if (!code || !word || code.length > 32 || word.length > 128) continue;
+      valid.push({ code, word, rank: Math.max(1, Math.min(9, e.rank || 1)) });
+    }
+    const count = valid.length;
+    const nowUnix = Math.floor(Date.now() / 1000);
+    const msTs = Math.max(0, nowUnix - 946684800);
+    const offsetStart = 0x40;
+    const phraseStart = offsetStart + count * 4;
+
+    const offsets = [];
+    const recChunks = [];
+    let recLen = 0;
+    for (const v of valid) {
+      offsets.push(recLen);
+      const pyB = encodeUtf16LE(v.code, true);
+      const wB = encodeUtf16LE(v.word, true);
+      const rec = new Uint8Array(0x10 + pyB.length + wB.length);
+      const rdv = new DataView(rec.buffer);
+      rdv.setUint16(0, 0x0010, true);
+      rdv.setUint16(2, 0x0010, true);
+      rdv.setUint16(4, 0x10 + pyB.length, true);
+      rec[6] = v.rank;
+      rec[7] = 0x06;
+      rdv.setUint32(8, 0, true);
+      rdv.setUint32(12, msTs, true);
+      rec.set(pyB, 0x10);
+      rec.set(wB, 0x10 + pyB.length);
+      recChunks.push(rec);
+      recLen += rec.length;
+    }
+
+    const phraseEnd = phraseStart + recLen;
+    const out = new Uint8Array(phraseEnd);
+    const dv = new DataView(out.buffer);
+    'mschxudp'.split('').forEach((ch, idx) => { out[idx] = ch.charCodeAt(0); });
+    dv.setUint32(0x08, 2, true);
+    dv.setUint32(0x0c, offsetStart, true);
+    dv.setUint32(0x10, phraseStart, true);
+    dv.setUint32(0x14, phraseEnd, true);
+    dv.setUint32(0x18, count, true);
+    dv.setUint32(0x1c, nowUnix, true);
+    offsets.forEach((off, i) => dv.setUint32(offsetStart + i * 4, off, true));
+    let cur = phraseStart;
+    for (const r of recChunks) { out.set(r, cur); cur += r.length; }
+    return out;
+  }
+
+  function parsePhrasesIni(text) {
+    const lines = text.replace(/\r\n?/g, '\n').split('\n');
+    const hdrRe = /^([A-Za-z0-9_']+),(\d+)=(.*)$/;
+    const entries = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (!line.trim() || line.trim().startsWith(';')) { i++; continue; }
+      const m = hdrRe.exec(line);
+      if (!m) { i++; continue; }
+      const code = m[1].trim();
+      const rank = Math.max(1, Math.min(9, parseInt(m[2], 10)));
+      if (m[3] !== '') {
+        entries.push({ word: m[3], code, rank, freq: 100, multiline: false });
+        i++;
+      } else {
+        const buf = [];
+        i++;
+        while (i < lines.length && !hdrRe.test(lines[i]) && !lines[i].trim().startsWith(';')) {
+          buf.push(lines[i]);
+          i++;
+        }
+        while (buf.length && buf[buf.length - 1] === '') buf.pop();
+        if (buf.length) entries.push({ word: buf.join('\n'), code, rank, freq: 100, multiline: true });
+      }
+    }
+    return entries;
+  }
+
+  function toPhrasesIni(entries) {
+    const out = [
+      '; 搜狗输入法自定义短语 (Phrases.ini)',
+      '; 由 sogou-dict-kit 离线工具箱生成 | 导入指南: https://hz-sogou.com/setup/duanyu',
+      ''
+    ];
+    for (const e of entries) {
+      const code = (e.code || '').replace(/[^a-zA-Z0-9_]/g, '').toLowerCase();
+      if (!code) continue;
+      const r = Math.max(1, Math.min(9, e.rank || 1));
+      if (e.word.includes('\n')) { out.push(`${code},${r}=`); out.push(e.word); }
+      else out.push(`${code},${r}=${e.word}`);
+    }
+    return out.join('\n') + '\n';
+  }
+
+  function toRimeYaml(entries, name) {
+    const today = new Date().toISOString().slice(0, 10);
+    const lines = ['---', `name: ${name || 'sogou_custom'}`, `version: "${today}"`, 'sort: by_weight', 'columns:', '  - text', '  - code', '  - weight', '...'];
+    for (const e of entries) {
+      const w = e.word.replace(/[\r\n\t]+/g, ' ').trim();
+      const c = e.code.trim().toLowerCase().split(/['\s]+/).filter(Boolean).join(' ');
+      if (w && c) lines.push(`${w}\t${c}\t${Math.max(1, e.freq || 100)}`);
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  function escXml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function toMacPlist(entries) {
+    const dicts = entries
+      .map(e => ({ s: e.code.replace(/['\s]+/g, '').toLowerCase(), p: e.word.trim() }))
+      .filter(x => x.s && x.p)
+      .map(x => `  <dict>\n    <key>phrase</key>\n    <string>${escXml(x.p)}</string>\n    <key>shortcut</key>\n    <string>${escXml(x.s)}</string>\n  </dict>`)
+      .join('\n');
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<array>\n${dicts}\n</array>\n</plist>\n`;
+  }
+
+  function toTxt(entries, mode) {
+    return entries.map(e => {
+      const w = e.word.replace(/\r?\n/g, ' ').trim();
+      if (mode === 'word_only') return w;
+      if (mode === 'code_word') return `${e.code}\t${w}`;
+      return `${w}\t${e.code}\t${e.freq || 100}`;
+    }).join('\n') + '\n';
+  }
+
+  function toCsv(entries) {
+    const q = s => `"${String(s).replace(/"/g, '""')}"`;
+    return 'word,code,rank,freq\n' + entries.map(e => [q(e.word), q(e.code), e.rank || 1, e.freq || 100].join(',')).join('\n') + '\n';
+  }
+
+  function downloadBlob(data, filename, mime) {
+    const blob = new Blob([data], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function evalSogouMacro(raw) {
+    if (!raw.startsWith('#')) return raw;
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const cnDigits = ['〇','一','二','三','四','五','六','七','八','九'];
+    const cnWeek = ['日','一','二','三','四','五','六'];
+    const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+    const h = now.getHours(), mi = now.getMinutes(), s = now.getSeconds();
+    const cnNum = n => n <= 10 ? (n === 10 ? '十' : cnDigits[n]) : (n < 20 ? '十' + cnDigits[n - 10] : cnDigits[Math.floor(n / 10)] + '十' + (n % 10 ? cnDigits[n % 10] : ''));
+    const map = {
+      '$year_yy': String(y).slice(-2),
+      '$year_cn': String(y).split('').map(c => cnDigits[+c]).join(''),
+      '$year': String(y),
+      '$month_mm': pad(m),
+      '$month_cn': cnNum(m),
+      '$month': String(m),
+      '$day_dd': pad(d),
+      '$day_cn': cnNum(d),
+      '$day': String(d),
+      '$weekday_cn': cnWeek[now.getDay()],
+      '$weekday': String(now.getDay() === 0 ? 7 : now.getDay()),
+      '$fullhour': pad(h),
+      '$halfhour': pad(h % 12 || 12),
+      '$ampm': h < 12 ? 'AM' : 'PM',
+      '$minute': pad(mi),
+      '$second': pad(s),
+      '$lunaryear': '丙午',
+      '$lunarmonth': '冬',
+      '$lunarday': '十二'
+    };
+    let out = raw.slice(1).replace(/\\n/g, '\n');
+    Object.keys(map).sort((a, b) => b.length - a.length).forEach(k => {
+      out = out.split(k).join(map[k]);
+    });
+    return out;
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+      document.getElementById('pane-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  let loadedMeta = null;
+  let loadedEntries = [];
+
+  function getFiltered() {
+    const q = document.getElementById('filterQuery').value.trim().toLowerCase();
+    const minL = parseInt(document.getElementById('minLen').value, 10) || 1;
+    const maxL = parseInt(document.getElementById('maxLen').value, 10) || 128;
+    const dedup = document.getElementById('chkDedup').checked;
+    const seen = new Set();
+    const res = [];
+    for (const e of loadedEntries) {
+      if (e.word.length < minL || e.word.length > maxL) continue;
+      if (q && !e.word.toLowerCase().includes(q) && !e.code.toLowerCase().includes(q)) continue;
+      const key = e.code.toLowerCase() + '\0' + e.word;
+      if (dedup && seen.has(key)) continue;
+      seen.add(key);
+      res.push(e);
+    }
+    return res;
+  }
+
+  function renderConverter() {
+    const list = getFiltered();
+    document.getElementById('convResults').style.display = 'block';
+    document.getElementById('statGrid').innerHTML = [
+      ['输入格式', loadedMeta.format],
+      ['词库名称', loadedMeta.name],
+      ['解析词条总数', loadedEntries.length.toLocaleString()],
+      ['筛选后可导出', list.length.toLocaleString()]
+    ].map(([k, v]) => `<div class="stat-box"><div class="k">${k}</div><div class="v">${escXml(String(v))}</div></div>`).join('');
+
+    document.getElementById('filteredSummary').textContent = list.length > 200
+      ? `预览前 200 条（导出时包含全部 ${list.length} 条）`
+      : `共 ${list.length} 条`;
+
+    const tbody = document.getElementById('previewBody');
+    tbody.innerHTML = list.slice(0, 200).map((e, i) =>
+      `<tr><td>${i + 1}</td><td><strong>${escXml(e.word)}</strong></td><td><code>${escXml(e.code)}</code></td><td>${e.rank}</td><td>${e.freq}</td></tr>`
+    ).join('');
+  }
+
+  function showStatus(msg, isErr) {
+    const box = document.getElementById('convStatus');
+    box.style.display = 'block';
+    box.className = 'callout ' + (isErr ? 'callout-warn' : 'callout-tip');
+    box.textContent = msg;
+  }
+
+  function loadBuffer(buf, filename) {
+    try {
+      const u8 = new Uint8Array(buf);
+      let res;
+      if (u8.length >= 4 && u8[0] === 0x40 && u8[1] === 0x15 && u8[2] === 0x00 && u8[3] === 0x00) {
+        res = parseScel(buf);
+      } else if (u8.length >= 8 && String.fromCharCode(...u8.slice(0, 8)) === 'mschxudp') {
+        res = parseMsPinyinDat(buf);
+      } else {
+        const text = new TextDecoder('utf-8').decode(u8);
+        const ents = parsePhrasesIni(text);
+        if (!ents.length) throw new Error('未能从文本中识别出有效的 Phrases.ini 条目');
+        res = { meta: { format: '搜狗自定义短语 (.ini)', name: filename, category: '自定义短语', desc: '-', pinyinCount: ents.length }, entries: ents };
+      }
+      loadedMeta = res.meta;
+      loadedEntries = res.entries;
+      showStatus(`解析成功：${filename}（${res.meta.format}，共 ${res.entries.length} 条，全程 100% 本地完成）`, false);
+      renderConverter();
+    } catch (err) {
+      showStatus('解析失败：' + err.message, true);
+    }
+  }
+
+  const dz = document.getElementById('dropzone');
+  const fi = document.getElementById('fileInput');
+  dz.addEventListener('click', () => fi.click());
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('drag');
+    const f = e.dataTransfer.files[0];
+    if (f) f.arrayBuffer().then(b => loadBuffer(b, f.name));
+  });
+  fi.addEventListener('change', () => {
+    const f = fi.files[0];
+    if (f) f.arrayBuffer().then(b => loadBuffer(b, f.name));
+  });
+
+  ['filterQuery', 'minLen', 'maxLen', 'chkDedup'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderConverter);
+    document.getElementById(id).addEventListener('change', renderConverter);
+  });
+
+  document.getElementById('btnLoadSampleScel').addEventListener('click', () => {
+    const raw = buildSampleScel(SAMPLE_ENTRIES);
+    loadBuffer(raw.buffer, 'sample_tech.scel');
+  });
+  document.getElementById('btnDownloadSampleScel').addEventListener('click', () => {
+    downloadBlob(buildSampleScel(SAMPLE_ENTRIES), 'sample_tech.scel', 'application/octet-stream');
+  });
+  document.getElementById('btnLoadSampleDat').addEventListener('click', () => {
+    const raw = buildMsPinyinDat(SAMPLE_ENTRIES);
+    loadBuffer(raw.buffer, 'UserDefinedPhrase_sample.dat');
+  });
+
+  document.querySelectorAll('[data-export]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const list = getFiltered();
+      if (!list.length) return;
+      const t = btn.dataset.export;
+      if (t === 'phrases') downloadBlob(toPhrasesIni(list), 'Phrases.ini', 'text/plain;charset=utf-8');
+      else if (t === 'mspinyin') downloadBlob(buildMsPinyinDat(list), 'UserDefinedPhrase.dat', 'application/octet-stream');
+      else if (t === 'rime') downloadBlob(toRimeYaml(list, 'sogou_converted'), 'sogou_converted.dict.yaml', 'text/yaml;charset=utf-8');
+      else if (t === 'plist') downloadBlob(toMacPlist(list), 'TextSubstitutions.plist', 'application/xml;charset=utf-8');
+      else if (t === 'txt') downloadBlob(toTxt(list, document.getElementById('txtMode').value), 'sogou_dict.txt', 'text/plain;charset=utf-8');
+      else if (t === 'csv') downloadBlob(toCsv(list), 'sogou_dict.csv', 'text/csv;charset=utf-8');
+      else if (t === 'json') downloadBlob(JSON.stringify(list, null, 2), 'sogou_dict.json', 'application/json;charset=utf-8');
+    });
+  });
+
+  const TEMPLATES = {
+    datetime: `; 动态时间与日期宏模板\nrq,1=#$year年$month月$day日\nrq,2=#$year-$month_mm-$day_dd\nsj,1=#$year-$month_mm-$day_dd $fullhour:$minute\nxq,1=#$year年$month月$day日 星期$weekday_cn\nzw,1=#$year_cn年$month_cn月$day_cn日`,
+    dev: `; 程序员常用缩写模板\ngst,1=git status -sb\ngpl,1=git pull --rebase\ngcm,1=git commit -m ""\ndcu,1=docker compose up -d\nlh,1=http://127.0.0.1:`,
+    office: `; 办公高频符号与多行周报模板\njt,1=→\njt,2=⇒\ndg,1=✅\nch,1=❌\nzb,1=\n【本周进展】\n1. \n【下周计划】\n1. `,
+    conflict: `; 含冲突与错误宏的体检用例\nrq,1=#$year年$month月$day日\nrq,1=#$year-$month_mm-$day_dd\nbad,1=#$wrong_macro_name`
+  };
+
+  const editor = document.getElementById('phrasesEditor');
+  function lintAndRenderPhrases() {
+    const ents = parsePhrasesIni(editor.value);
+    const seen = new Map();
+    const conflicts = new Set();
+    const badMacros = [];
+    for (const e of ents) {
+      const key = e.code.toLowerCase() + ':' + e.rank;
+      if (seen.has(key)) conflicts.add(key);
+      else seen.set(key, true);
+      if (e.word.startsWith('#')) {
+        (e.word.match(/\$[a-zA-Z_]+/g) || []).forEach(mac => {
+          if (!VALID_MACROS.has(mac)) badMacros.push(`${e.code}: ${mac}`);
+        });
+      }
+    }
+
+    const box = document.getElementById('lintBox');
+    if (conflicts.size === 0 && badMacros.length === 0) {
+      box.className = 'callout callout-tip';
+      box.textContent = `体检通过：共 ${ents.length} 条有效短语，无候选位冲突，动态时间宏语法全部合法。`;
+    } else {
+      box.className = 'callout callout-warn';
+      const parts = [];
+      if (conflicts.size) parts.push(`发现 ${conflicts.size} 处「同缩写+同候选位」冲突（后一条会覆盖前一条，请把重复项改为 ,2 或 ,3）`);
+      if (badMacros.length) parts.push(`发现无法识别的宏变量：${badMacros.join('、')}`);
+      box.textContent = `体检告警：${parts.join('；')}。`;
+    }
+
+    document.getElementById('phrasesPreviewBody').innerHTML = ents.map(e => {
+      const key = e.code.toLowerCase() + ':' + e.rank;
+      const isConf = conflicts.has(key);
+      const hasBadMac = e.word.startsWith('#') && (e.word.match(/\$[a-zA-Z_]+/g) || []).some(m => !VALID_MACROS.has(m));
+      const badge = (isConf || hasBadMac)
+        ? `<span class="badge-warn">${isConf ? '候选位冲突' : '未知宏'}</span>`
+        : '<span class="badge-ok">正常</span>';
+      return `<tr><td><code>${escXml(e.code)}</code></td><td>${e.rank}</td><td><code>${escXml(e.word)}</code></td><td style="white-space:pre-wrap">${escXml(evalSogouMacro(e.word))}</td><td>${badge}</td></tr>`;
+    }).join('');
+  }
+
+  editor.value = TEMPLATES.datetime + '\n\n' + TEMPLATES.dev;
+  editor.addEventListener('input', lintAndRenderPhrases);
+  document.querySelectorAll('[data-tpl]').forEach(b => {
+    b.addEventListener('click', () => { editor.value = TEMPLATES[b.dataset.tpl]; lintAndRenderPhrases(); });
+  });
+
+  document.getElementById('btnExpIni').addEventListener('click', () => downloadBlob(toPhrasesIni(parsePhrasesIni(editor.value)), 'Phrases.ini', 'text/plain;charset=utf-8'));
+  document.getElementById('btnExpIniDat').addEventListener('click', () => downloadBlob(buildMsPinyinDat(parsePhrasesIni(editor.value)), 'UserDefinedPhrase.dat', 'application/octet-stream'));
+  document.getElementById('btnExpIniRime').addEventListener('click', () => downloadBlob(toRimeYaml(parsePhrasesIni(editor.value), 'sogou_phrases'), 'sogou_phrases.dict.yaml', 'text/yaml;charset=utf-8'));
+  document.getElementById('btnExpIniPlist').addEventListener('click', () => downloadBlob(toMacPlist(parsePhrasesIni(editor.value)), 'TextSubstitutions.plist', 'application/xml;charset=utf-8'));
+
+  lintAndRenderPhrases();
+})();
+</script>
+</body>
+</html>
