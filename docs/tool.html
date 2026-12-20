@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>搜狗词库 (.scel / Phrases.ini) 与微软拼音 (.dat) / Rime 离线转换工具箱</title>
-  <meta name="description" content="纯前端 100% 本地运行的搜狗输入法开源工具箱：支持二进制 .scel 细胞词库解析、Windows 10/11 微软拼音 mschxudp .dat 双向读写、Phrases.ini 冲突体检与动态时间宏实时预览、Rime .dict.yaml 及 macOS .plist 导出。">
+  <title>搜狗细胞词库(.scel)转微软拼音(.dat)与Rime离线转换工具 — 支持Phrases.ini冲突体检</title>
+  <meta name="description" content="100% 浏览器本地运行的中文输入法词库互转工具：支持搜狗 .scel 细胞词库解包、Windows 10/11 微软拼音 mschxudp .dat 双向读写、Phrases.ini 冲突体检与动态时间宏实时预览、Rime .dict.yaml 与 macOS .plist 导出。">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <link rel="canonical" href="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/tool.html">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="搜狗词库 (.scel / Phrases.ini) 与微软拼音 (.dat) / Rime 离线转换工具箱">
+  <meta property="og:title" content="搜狗细胞词库(.scel)转微软拼音(.dat)与Rime离线转换工具">
   <meta property="og:description" content="100% 浏览器本地运行的中文输入法词库双向转换工具：支持 .scel 二进制解析、微软拼音 mschxudp .dat 读写、Phrases.ini 冲突体检与时间宏实时预览。">
   <meta property="og:url" content="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/tool.html">
   <meta property="og:image" content="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/assets/preview-tool.png">
@@ -19,13 +19,72 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "name": "sogou-dict-kit 搜狗词库与自定义短语离线转换工具箱",
-    "applicationCategory": "UtilitiesApplication",
-    "operatingSystem": "All (Browser Local)",
-    "description": "纯本地零上传的搜狗细胞词库 (.scel)、Phrases.ini 自定义短语、微软拼音 mschxudp (.dat)、Rime (.dict.yaml) 与 macOS (.plist) 跨平台转换与体检工具。",
-    "inLanguage": "zh-CN",
-    "license": "https://opensource.org/licenses/MIT"
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "搜狗细胞词库(.scel)转微软拼音(.dat)与Rime离线转换工具",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "All (Browser Local)",
+        "datePublished": "2026-12-20",
+        "dateModified": "2026-12-20",
+        "description": "纯本地零上传的搜狗细胞词库 (.scel)、Phrases.ini 自定义短语、微软拼音 mschxudp (.dat)、Rime (.dict.yaml) 与 macOS (.plist) 跨平台转换与体检工具。",
+        "inLanguage": "zh-CN",
+        "license": "https://opensource.org/licenses/MIT"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "把搜狗 .scel 词库或 Phrases.ini 拖进本工具会上传到服务器吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不会。本工具全部二进制解析与格式封装均通过浏览器原生 DataView 和 ArrayBuffer 在本机内存里完成，零网络请求、断网同样可用，不会收集个人短语、邮箱或词库数据。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "为什么转换后的微软拼音 .dat 文件导入 Windows 11 提示部分条目丢失？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Windows 微软拼音 mschxudp .dat 格式原生仅支持纯英文字母缩写（建议 ≤ 32 字符）和单行文本，不支持换行符与搜狗专属动态时间宏。本工具在封装时会自动跳过超限或非法编码记录，以保证导入文件 100% 合法不报错。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "导出的 Rime .dict.yaml 放入小狼毫或鼠须管后没有生效怎么办？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "确认三点：1) 文件已保存在 Rime 用户目录且保持 UTF-8 无 BOM 编码；2) 在主方案的 dict.yaml 中通过 import_tables 引入了该词典名（不含 .dict.yaml 后缀）；3) 修改配置后必须点击托盘菜单中的「重新部署」才会编译新词库。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Phrases.ini 里两条短语写了同一个缩写和候选位（如两条 rq,1=）会怎样？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "搜狗输入法加载 Phrases.ini 时，同缩写+同候选位的后一条记录会静默覆盖前一条记录。使用本工具的「Phrases.ini 可视化体检」标签页会自动标黄冲突行，将重复项依次改为 ,2 或 ,3 即可并存显示。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "macOS 导出的 TextSubstitutions.plist 怎么批量导入苹果系统？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "打开 macOS「系统设置 → 键盘 → 文本替换」，直接用鼠标把导出的 .plist 文件拖拽进文本替换列表即可一次性批量导入，开启 iCloud 后还会自动同步到同一账号下的 iPhone 与 iPad。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "打开 .scel 文件提示缺少 40 15 00 00 文件头是怎么回事？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "标准搜狗细胞词库文件前 4 字节固定为十六进制 40 15 00 00。若报错通常是因为下载链接失效导致本地保存成了一个 HTML 网页文件，或文件属于加密的本地备份包而非标准 .scel 细胞词库。"
+            }
+          }
+        ]
+      }
+    ]
   }
   </script>
 </head>
@@ -58,9 +117,9 @@
     <nav class="nav-links" aria-label="主导航">
       <a href="./index.html">技术手册</a>
       <a class="active" href="./tool.html">离线工具箱</a>
-      <a href="./index.html#sec-scel">.scel 规范</a>
-      <a href="./index.html#sec-troubleshoot">排障树</a>
-      <a href="https://hz-sogou.com/" target="_blank" rel="noopener">中文知识库 ↗</a>
+      <a href="#sec-spec">格式兼容表</a>
+      <a href="#sec-faq">排错问答</a>
+      <a href="https://github.com/yuchenzhul9205-lab/sogou-dict-kit" target="_blank" rel="noopener">GitHub 源码 ↗</a>
     </nav>
   </div>
 </header>
@@ -171,28 +230,124 @@
     </div>
   </section>
 
-  <section class="panel" style="margin-top:24px">
-    <h2 style="margin:0 0 6px;font-size:18px;border:none;padding:0">导出后怎么导入四大输入法？</h2>
-    <p style="margin:0 0 12px;font-size:14px;color:var(--subtle)">完整二进制规范与排障步骤请参阅 <a href="./index.html">技术手册</a>，界面截图步骤可查阅配套知识库：</p>
+  <section class="panel" style="margin-top:24px" id="sec-import">
+    <h2 style="margin:0 0 6px;font-size:19px;border:none;padding:0">导出后怎么导入四大输入法？</h2>
+    <p style="margin:0 0 12px;font-size:14px;color:var(--subtle)">完整二进制偏移规范请参阅 <a href="./index.html">sogou-dict-kit 技术手册</a>，各系统客户端界面导入步骤对照如下：</p>
     <div class="guide-cards">
       <div class="guide-card">
         <strong>搜狗输入法（Windows / Mac）</strong>
-        状态栏右键 →「属性设置」→「高级」→「自定义短语设置」→「直接编辑配置文件 / 导入」加载 <code>Phrases.ini</code>；详细入口见 <a href="https://hz-sogou.com/setup/duanyu">自定义短语设置指南</a> 与 <a href="https://hz-sogou.com/gu/ciku-guanli">细胞词库导入教程</a>。
+        状态栏右键 →「属性设置」→「高级」→「自定义短语设置」→「直接编辑配置文件 / 导入」加载 <code>Phrases.ini</code>；详细入口见 <a href="https://hz-sogou.com/setup/duanyu">自定义短语设置指南</a> 与 <a href="https://hz-sogou.com/gu/ciku-guanli">细胞词库导入导出教程</a>。
       </div>
       <div class="guide-card">
         <strong>Windows 10 / 11 微软拼音</strong>
-        系统「设置 → 时间和语言 → 语言和区域 → 中文(简体) → 微软拼音 → 词库和自学习 → 添加或编辑自定义短语 → 导入」，选中生成的 <code>.dat</code> 文件即可。
+        系统「设置 → 时间和语言 → 语言和区域 → 中文(简体) → 微软拼音 → 词库和自学习 → 添加或编辑自定义短语 → 导入」，选中生成的 <code>.dat</code> 文件即可（系统 IME 规范参阅 <a href="https://learn.microsoft.com/zh-cn/windows/apps/design/input/input-method-editors" target="_blank" rel="noopener">Microsoft Learn 文档</a>）。
       </div>
       <div class="guide-card">
         <strong>Rime（小狼毫 / 鼠须管）</strong>
-        将导出的 <code>.dict.yaml</code>（UTF-8 无 BOM）放入用户目录，在主词典 <code>import_tables</code> 中引入后点击「重新部署」立即生效。
+        将导出的 <code>.dict.yaml</code>（UTF-8 无 BOM，遵循 <a href="https://yaml.org/spec/1.2.2/" target="_blank" rel="noopener">YAML 1.2.2 规范</a>）放入用户目录，在主词典 <code>import_tables</code> 引入后点击「重新部署」生效（架构参阅 <a href="https://github.com/rime/home" target="_blank" rel="noopener">Rime 官方仓库</a>）。
       </div>
       <div class="guide-card">
         <strong>macOS 系统原生文本替换</strong>
-        打开「系统设置 → 键盘 → 文本替换」，直接将导出的 <code>.plist</code> 文件拖入列表即可批量生效，并自动经 iCloud 同步至 iPhone/iPad。
+        打开「系统设置 → 键盘 → 文本替换」，直接将导出的 <code>.plist</code> 拖入列表即可批量生效并经 iCloud 同步至 iPhone/iPad（操作详见 <a href="https://support.apple.com/zh-cn/guide/mac-help/mh35735/mac" target="_blank" rel="noopener">Apple 官方指南</a>）。
       </div>
     </div>
-    <p style="margin:14px 0 0;font-size:13.5px;color:var(--subtle)">如需按行业挑选细胞词库或核对官方安装源，可查阅 <a href="https://hz-sogou.com/ciku/">25 大行业细胞词库目录</a> 或 <a href="https://hz-sogou.com/download">全平台官方下载汇总</a>。</p>
+    <p style="margin:14px 0 0;font-size:13.5px;color:var(--subtle)">如需核对各平台搜狗输入法官方原版安装包与数字签名说明，可查阅 <a href="https://hz-sogou.com/download">全平台官方下载汇总</a>。</p>
+  </section>
+
+  <!-- Static Crawler-First Technical Specification & Pitfalls Reference -->
+  <section class="panel" style="margin-top:24px" id="sec-spec">
+    <h2 style="margin:0 0 10px;font-size:19px;border:none;padding:0">五大输入法词库格式底层兼容矩阵与编码避坑指南</h2>
+    <p style="margin:0 0 14px;font-size:14.2px;color:var(--text-body)">跨输入法迁移词库时，90% 的乱码、丢字和导入失败源于<strong>字节序（Little-Endian）、UTF-16LE 与 UTF-8 无 BOM 编码差异</strong>（标准详见 <a href="https://www.rfc-editor.org/rfc/rfc2781" target="_blank" rel="noopener">RFC 2781 UTF-16 编码标准</a>）以及各客户端对多行文本、缩写长度的硬限制。转换前建议先核对下表：</p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>格式 / 扩展名</th><th>文件类型</th><th>字符编码与字节序</th><th>多行与动态宏</th><th>词频 / 候选位</th><th>实测关键限制</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>搜狗细胞词库 <code>.scel</code></strong></td>
+            <td>紧凑二进制</td>
+            <td>小端序 · UTF-16LE</td>
+            <td>不支持宏，仅词条+拼音</td>
+            <td>保留 uint16 词频</td>
+            <td>前 4 字节固定魔数 <code>40 15 00 00</code>，拼音表位于 <code>0x1540</code>，词组区起于 <code>0x2628</code></td>
+          </tr>
+          <tr>
+            <td><strong>搜狗短语 <code>Phrases.ini</code></strong></td>
+            <td>纯文本 INI</td>
+            <td>UTF-8 无 BOM（推荐）</td>
+            <td>支持多行 + 19 个 <code>#</code> 时间宏</td>
+            <td>支持 1–9 候选位</td>
+            <td>同「缩写+候选位」会静默覆盖；带 BOM 头可能导致首行短语失效</td>
+          </tr>
+          <tr>
+            <td><strong>微软拼音 <code>.dat</code> (<code>mschxudp</code>)</strong></td>
+            <td>结构化二进制</td>
+            <td>小端序 · UTF-16LE (Null 结尾)</td>
+            <td>仅支持单行纯文本</td>
+            <td>记录头 <code>+0x06</code> 存候选位 1–9</td>
+            <td>64 B 文件头；缩写仅限纯英文字母且建议 ≤ 32 字符，正文建议 ≤ 128 字符</td>
+          </tr>
+          <tr>
+            <td><strong>Rime <code>.dict.yaml</code></strong></td>
+            <td>YAML + TSV</td>
+            <td>严格 UTF-8 无 BOM</td>
+            <td>基础词典仅单行，扩展需 Lua</td>
+            <td>第 3 列整数权重</td>
+            <td>头部缩进严禁混用 Tab；拼音以空格分词，改后必须点击「重新部署」编译</td>
+          </tr>
+          <tr>
+            <td><strong>macOS <code>.plist</code></strong></td>
+            <td>Apple XML</td>
+            <td>UTF-8 XML 转义</td>
+            <td>支持常见短文本替换</td>
+            <td>无候选位概念</td>
+            <td>特殊字符 <code>&amp; &lt; &gt;</code> 须做 XML 实体转义；直接拖拽进系统设置列表即可导入</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:22px 0 8px;font-size:16px">批量迁移前的 4 条工程级检查清单</h3>
+    <ul style="margin:0;padding-left:20px;color:var(--text-body);font-size:14.2px">
+      <li><strong>先做词长过滤再封装微软拼音 <code>.dat</code></strong>：行业细胞词库常含 6 字以上超长谚语或单字噪音，转换前用上方「词长 2–8」与「自动去重」筛选，既能避免污染微软拼音默认候选排序，也能显著减小 <code>UserDefinedPhrase.dat</code> 体积。</li>
+      <li><strong>多行周报模板请优先保留在 <code>Phrases.ini</code> 或 Rime Lua</strong>：由于 Windows 原生微软拼音短语不支持换行符，本工具导出 <code>.dat</code> 时会将换行自动归一化为空格，如需完整多行排版请留存一份 <code>Phrases.ini</code> 备份。</li>
+      <li><strong>定时宏变量须严格核对大小写与下划线</strong>：搜狗动态时间宏仅识别 <code>$year</code>、<code>$month_mm</code>、<code>$day_dd</code>、<code>$fullhour</code>、<code>$weekday_cn</code> 等 19 个标准变量，拼错任意字母都会在打字时原样输出，导入前务必先点「Phrases.ini 可视化体检」跑一遍零告警。</li>
+      <li><strong>超 5 万条特大词库建议使用配套 Python CLI</strong>：虽然浏览器版可轻松处理数万条 <code>.scel</code> 词条，但如果你要一次性合并十几个行业细胞词库并按词频阈值清洗，运行仓库自带的零依赖命令行 <code>python src/sogou_dict_kit.py merge</code> 速度更快、内存占用更低。</li>
+    </ul>
+  </section>
+
+  <!-- Static Crawler-First FAQ Section matching FAQPage Schema -->
+  <section class="panel" style="margin-top:24px" id="sec-faq">
+    <h2 style="margin:0 0 6px;font-size:19px;border:none;padding:0">词库格式转换高频排错问答（FAQ）</h2>
+    <p style="margin:0 0 12px;font-size:14px;color:var(--subtle)">汇总跨平台转换 .scel、微软拼音 .dat、Phrases.ini 与 Rime 词典时最常遇到的 6 类问题：</p>
+    <div class="faq-list">
+      <details class="faq-item" open>
+        <summary>1. 把搜狗 .scel 词库或 Phrases.ini 拖进本工具会上传到服务器吗？</summary>
+        <p>不会。本工具全部二进制解析与格式封装均通过浏览器原生 <code>DataView</code> 与 <code>ArrayBuffer</code> 在你本机内存中执行，零网络请求、断开网络同样可正常运行，不会收集或上传任何个人短语、邮箱与词库内容。</p>
+      </details>
+      <details class="faq-item">
+        <summary>2. 为什么转换后的微软拼音 .dat 文件导入 Windows 11 提示部分条目丢失？</summary>
+        <p>Windows 微软拼音 <code>mschxudp .dat</code> 格式原生仅支持纯英文字母缩写（建议 ≤ 32 字符）和单行文本，不支持换行符与搜狗专属动态时间宏。本工具封装时会自动跳过超限或非法编码记录，确保生成的 <code>.dat</code> 文件能被系统稳定导入不报错。</p>
+      </details>
+      <details class="faq-item">
+        <summary>3. 导出的 Rime .dict.yaml 放入小狼毫或鼠须管后没有生效怎么办？</summary>
+        <p>请依次核对三点：① 文件已放进 Rime 用户目录并保持 UTF-8 无 BOM 编码；② 已在主词典的 <code>import_tables</code> 列表中添加该词典名（注意不要写 <code>.dict.yaml</code> 后缀）；③ 保存配置后必须点击任务栏图标执行一次「重新部署」。</p>
+      </details>
+      <details class="faq-item">
+        <summary>4. Phrases.ini 里两条短语写了同一个缩写和候选位（如两条 rq,1=）会怎样？</summary>
+        <p>搜狗客户端读取 <code>Phrases.ini</code> 时，相同「触发缩写 + 候选位」的后一条会静默覆盖前一条。切换到本工具的「Phrases.ini 可视化体检」标签页会自动标黄冲突条目，只需将重复项顺延改为 <code>,2</code> 或 <code>,3</code> 即可同时出现在候选栏。</p>
+      </details>
+      <details class="faq-item">
+        <summary>5. macOS 导出的 TextSubstitutions.plist 怎么批量导入苹果系统？</summary>
+        <p>打开 macOS「系统设置 → 键盘 → 文本替换」，直接将导出的 <code>TextSubstitutions.plist</code> 文件拖入列表窗口即可一次性批量导入；开启 iCloud 云同步后，这些自定义缩写还会自动同步到同一 Apple ID 下的 iPhone 与 iPad。</p>
+      </details>
+      <details class="faq-item">
+        <summary>6. 打开 .scel 文件提示缺少 40 15 00 00 文件头是怎么回事？</summary>
+        <p>标准搜狗细胞词库前 4 字节固定为十六进制 <code>40 15 00 00</code>。若触发此报错，通常是因为下载链接失效导致本地保存成了一个 HTML 网页文件，或文件属于加密的客户端备份包而非标准 <code>.scel</code> 细胞词库，建议先用文本编辑器查看文件开头确认是否为有效二进制包。</p>
+      </details>
+    </div>
   </section>
 </main>
 
@@ -200,8 +355,9 @@
   <div class="footer-links">
     <a href="./index.html">完整技术手册</a>
     <a href="./tool.html">离线工具箱</a>
-    <a href="./index.html#sec-scel">.scel 二进制规范</a>
-    <a href="https://hz-sogou.com/" target="_blank" rel="noopener">配套中文知识库 ↗</a>
+    <a href="#sec-spec">格式兼容表</a>
+    <a href="#sec-faq">排错问答</a>
+    <a href="https://github.com/yuchenzhul9205-lab/sogou-dict-kit" target="_blank" rel="noopener">GitHub 源码 ↗</a>
   </div>
   <div>sogou-dict-kit · MIT Open Source · 纯本地浏览器解析，不收集任何词库内容。搜狗输入法及相关商标归原权利人所有。</div>
 </footer>

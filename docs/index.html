@@ -23,9 +23,10 @@
     "headline": "搜狗输入法词库 (.scel)、自定义短语 (Phrases.ini) 与跨平台排障完全技术手册",
     "description": "完整剖析搜狗 .scel 细胞词库二进制布局、Phrases.ini 自定义短语动态时间宏、微软拼音 mschxudp .dat 与 Rime/macOS 无损互转及高频故障工程化排查。",
     "inLanguage": "zh-CN",
+    "datePublished": "2026-12-20",
+    "dateModified": "2026-12-20",
     "proficiencyLevel": "Intermediate",
-    "dependencies": "Python 3.8+ (可选 CLI) 或现代浏览器 (离线 Web 工具)",
-    "isBasedOn": "https://hz-sogou.com/"
+    "dependencies": "Python 3.8+ (可选 CLI) 或现代浏览器 (离线 Web 工具)"
   }
   </script>
 </head>
@@ -62,7 +63,7 @@
       <a href="./tool.html">离线工具箱</a>
       <a href="#sec-scel">.scel 规范</a>
       <a href="#sec-troubleshoot">排障树</a>
-      <a href="https://hz-sogou.com/" target="_blank" rel="noopener">中文知识库 ↗</a>
+      <a href="https://github.com/yuchenzhul9205-lab/sogou-dict-kit" target="_blank" rel="noopener">GitHub 源码 ↗</a>
       <a class="nav-cta" href="./tool.html">立即转换词库 →</a>
     </nav>
   </div>
@@ -262,7 +263,7 @@
       </div>
 
       <h2 id="sec-scel"><span class="sec-num">03</span>搜狗细胞词库（.scel）二进制格式交互图谱</h2>
-      <p>搜狗细胞词库（<code>.scel</code>）采用「定长元数据头 + 全局拼音索引表 + 变长同音词组块」的紧凑布局。整份文件严格使用<strong>小端序（Little-Endian）</strong>无符号整数，所有字符串均采用 <strong>UTF-16LE</strong>（每字符 2 字节）。如需按行业检索词库或在客户端挂载管理，可参考 <a href="https://hz-sogou.com/ciku/">25 大行业细胞词库分类指南</a> 与 <a href="https://hz-sogou.com/gu/ciku-guanli">细胞词库导入导出图文教程</a>。</p>
+      <p>搜狗细胞词库（<code>.scel</code>）采用「定长元数据头 + 全局拼音索引表 + 变长同音词组块」的紧凑布局。整份文件严格使用<strong>小端序（Little-Endian）</strong>无符号整数，所有字符串均采用符合 <a href="https://www.unicode.org/faq/utf_bom.html" target="_blank" rel="noopener">Unicode UTF-16LE 规范</a> 的定宽编码（每基本平面字符 2 字节）。如需按行业检索词库，可参考 <a href="https://hz-sogou.com/ciku/">25 大行业细胞词库分类指南</a>。</p>
 
       <!-- Interactive .scel Memory Map Explorer -->
       <div class="scel-explorer" id="scelExplorer">
@@ -494,9 +495,9 @@ zb,1=
           </thead>
           <tbody>
             <tr><td><strong>搜狗输入法</strong></td><td><code>.scel</code> / <code>Phrases.ini</code></td><td>二进制 UTF-16LE / 纯文本 INI</td><td>支持多行短语与动态时间宏；客户端内可直接挂载管理细胞词库</td></tr>
-            <tr><td><strong>Windows 微软拼音</strong></td><td><code>.dat</code> (<code>mschxudp</code>)</td><td>64 B 文件头 + <code>uint32</code> 偏移表 + UTF-16LE 记录（<code>+0x06</code> 存候选位，<code>+0x07</code> 为 <code>0x06</code>）</td><td>不支持换行多行短语；缩写仅限纯英文字母且建议 ≤ 32 字符</td></tr>
-            <tr><td><strong>Rime / 小狼毫 / 鼠须管</strong></td><td><code>.dict.yaml</code></td><td>YAML 头声明 + <code>词条&lt;Tab&gt;空格分词拼音&lt;Tab&gt;词频</code></td><td>必须保存为 <strong>UTF-8 无 BOM</strong>；YAML 头部缩进禁用 Tab；改后需「重新部署」</td></tr>
-            <tr><td><strong>macOS 系统原生</strong></td><td><code>.plist</code></td><td>标准 Apple Property List XML（<code>phrase</code> + <code>shortcut</code>）</td><td>拖入「系统设置 → 键盘 → 文本替换」即可批量生效并随 iCloud 同步到 iPhone/iPad</td></tr>
+            <tr><td><strong>Windows 微软拼音</strong></td><td><code>.dat</code> (<code>mschxudp</code>)</td><td>64 B 文件头 + <code>uint32</code> 偏移表 + UTF-16LE 记录（系统 IME 机制见 <a href="https://learn.microsoft.com/zh-cn/windows/apps/design/input/input-method-editors" target="_blank" rel="noopener">Microsoft IME 文档</a>）</td><td>不支持换行多行短语；缩写仅限纯英文字母且建议 ≤ 32 字符</td></tr>
+            <tr><td><strong>Rime / 小狼毫 / 鼠须管</strong></td><td><code>.dict.yaml</code></td><td>符合 <a href="https://yaml.org/spec/1.2.2/" target="_blank" rel="noopener">YAML 1.2.2</a> 头部声明 + <code>词条&lt;Tab&gt;空格分词拼音&lt;Tab&gt;词频</code></td><td>必须保存为 <strong>UTF-8 无 BOM</strong>；YAML 头部缩进禁用 Tab；改后需「重新部署」</td></tr>
+            <tr><td><strong>macOS 系统原生</strong></td><td><code>.plist</code></td><td>标准 Apple Property List XML（<code>phrase</code> + <code>shortcut</code>）</td><td>拖入「系统设置 → 键盘 → 文本替换」（见 <a href="https://support.apple.com/zh-cn/guide/mac-help/mh35735/mac" target="_blank" rel="noopener">Apple 官方指南</a>）即可随 iCloud 同步</td></tr>
           </tbody>
         </table>
       </div>
@@ -600,34 +601,26 @@ python src/sogou_dict_kit.py check-phrases samples/sample_phrases.ini</code></pr
       <h2 id="sec-security"><span class="sec-num">07</span>安装包安全核验与清爽使用收口清单</h2>
       <p>第三方下载站常见的二次封装下载器是全家桶与弹窗失控的主要源头。部署新设备时建议坚持三条工程底线：</p>
       <ol>
-        <li><strong>认准官方源与数字签名</strong>：优先从官方服务器下载原版安装包（各系统官方入口可对照 <a href="https://hz-sogou.com/download">搜狗输入法全平台官方下载汇总</a>）。下载完成后右键查看「属性 → 数字签名」，确认签发主体合法有效；若系统 SmartScreen 或安全软件明确告警拦截，<strong>应立即中止安装并删除文件</strong>，切勿强行放行来路不明的修改包。</li>
+        <li><strong>认准官方源与数字签名</strong>：优先从 <a href="https://shurufa.sogou.com/" target="_blank" rel="noopener">搜狗输入法官网</a> 获取原版安装包。下载完成后右键查看「属性 → 数字签名」，确认签发主体合法有效；若系统 SmartScreen 或安全软件明确告警拦截，<strong>应立即中止安装并删除文件</strong>，切勿强行放行来路不明的修改包。</li>
         <li><strong>安装向导逐页核对勾选项</strong>：展开自定义安装界面，按需取消捆绑组件与默认页勾选。</li>
         <li><strong>装完 3 分钟清爽收口</strong>：打开「属性设置 → 高级 / 外观」，按个人偏好关闭「每日新词」「皮肤推荐」「热点弹窗」等推送项，即可长期保持干净低打扰的日常打字环境。</li>
       </ol>
 
-      <h2 id="sec-refs"><span class="sec-num">08</span>延伸图文教程与配套中文知识库</h2>
-      <p>本开源仓库专注底层二进制规范、零依赖转换代码与工程排障；如需各系统界面截图指引或更细分的问答检索，可结合以下中文图文专题查阅：</p>
+      <h2 id="sec-refs"><span class="sec-num">08</span>规范参考来源与开源生态</h2>
+      <p>本手册与工具严格对照各平台公开技术规范与开源社区文档整理，便于开发者交叉验证底层格式与跨端迁移方案：</p>
 
       <div class="ref-grid">
-        <a class="ref-card" href="https://hz-sogou.com/">
-          <strong>搜狗输入法下载与使用知识库 <span>↗</span></strong>
-          <span>全平台版本指引、安装配置与多端使用图文总入口（hz-sogou.com）</span>
-        </a>
-        <a class="ref-card" href="https://hz-sogou.com/ciku/">
-          <strong>25 大行业细胞词库合集专区 <span>↗</span></strong>
-          <span>编程、医学、法律、金融等垂直专业词库检索与客户端挂载路径</span>
-        </a>
-        <a class="ref-card" href="https://hz-sogou.com/setup/duanyu">
-          <strong>自定义短语配置与同步指南 <span>↗</span></strong>
-          <span>Windows 与 Mac 端配置界面定位、导入导出与多设备云同步排查</span>
-        </a>
-        <a class="ref-card" href="https://hz-sogou.com/help/">
-          <strong>200+ 篇高频问题帮助中心 <span>↗</span></strong>
-          <span>覆盖拼音/五笔/双拼、皮肤更换、隐私权限管控与多端故障修复</span>
-        </a>
         <a class="ref-card" href="https://github.com/rime/home" target="_blank" rel="noopener">
           <strong>Rime 中州韵输入法引擎官方仓库 <span>↗</span></strong>
           <span>小狼毫 / 鼠须管开源框架文档、YAML 词典规范与社区方案索引</span>
+        </a>
+        <a class="ref-card" href="https://www.unicode.org/faq/utf_bom.html" target="_blank" rel="noopener">
+          <strong>Unicode UTF-8 / UTF-16 与 BOM 规范 FAQ <span>↗</span></strong>
+          <span>理解 .scel / mschxudp .dat 小端序 UTF-16LE 与 Rime 无 BOM 编码差异</span>
+        </a>
+        <a class="ref-card" href="https://learn.microsoft.com/zh-cn/windows/apps/design/input/input-method-editors" target="_blank" rel="noopener">
+          <strong>Microsoft Windows IME 官方技术文档 <span>↗</span></strong>
+          <span>Windows 文本服务框架（TSF）与微软拼音自定义短语底层兼容说明</span>
         </a>
         <a class="ref-card" href="https://yuchenzhul9205-lab.github.io/chinese-ime-guide-2026/" target="_blank" rel="noopener">
           <strong>2026 中文输入法深度横评与零打扰调优指南 <span>↗</span></strong>
@@ -644,7 +637,7 @@ python src/sogou_dict_kit.py check-phrases samples/sample_phrases.ini</code></pr
     <a href="./tool.html">离线工具箱</a>
     <a href="#sec-scel">.scel 规范</a>
     <a href="#sec-phrases">动态时间宏</a>
-    <a href="https://hz-sogou.com/" target="_blank" rel="noopener">配套中文知识库 ↗</a>
+    <a href="https://github.com/yuchenzhul9205-lab/sogou-dict-kit" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
   </div>
   <div>sogou-dict-kit · 开源中文输入法词库规范与工具项目（MIT License）· 第三方技术资料，与软件厂商无隶属关系。</div>
 </footer>
