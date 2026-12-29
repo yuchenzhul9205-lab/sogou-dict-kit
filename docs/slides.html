@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>中文输入法底层工程幻灯片：.scel 解析、RIME/Fcitx5 词库迁移、Win11/macOS 标点与双拼映射</title>
+  <meta name="description" content="10 页可交互工程技术幻灯片与完整讲稿：深度解析搜狗 .scel UTF-16LE 二进制偏移、RIME .dict.yaml 与 Linux Fcitx5 libime_pinyindict 编译流水线、Win11/macOS 中英标点与热键冲突矩阵，以及 5 大中文双拼 26 键位省键映射。">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/slides.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="中文输入法底层工程幻灯片：.scel 解析、RIME/Fcitx5 词库迁移与双拼映射">
+  <meta property="og:description" content="10 页支持键盘翻页与打印 PDF 的开源工程技术幻灯片：涵盖 .scel 二进制结构、RIME/Fcitx5 转换管线、Win11/macOS 中英标点避坑及双拼 26 键位图。">
+  <meta property="og:url" content="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/slides.html">
+  <meta property="og:image" content="https://yuchenzhul9205-lab.github.io/sogou-dict-kit/assets/preview-guide.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2">
+  <link rel="stylesheet" href="./style.css?v=2">
+  <style>
+    .deck-shell { max-width: 1100px; margin: 26px auto 0; padding: 0 20px; }
+    .deck-controls {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; background: #0f172a; color: #f8fafc; border-radius: 14px 14px 0 0;
+      padding: 12px 18px; border: 1px solid #1e293b; border-bottom: none;
+    }
+    .deck-meta { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #cbd5e1; }
+    .deck-counter { background: #ea4c1d; color: #fff; font-weight: 700; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; }
+    .deck-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .d-btn {
+      background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 8px;
+      padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .d-btn:hover, .d-btn.active { background: #ea4c1d; border-color: #ea4c1d; color: #fff; }
+    .deck-stage {
+      background: linear-gradient(155deg, #0b1220 0%, #162238 100%);
+      color: #f1f5f9; border: 1px solid #1e293b; border-radius: 0 0 14px 14px;
+      padding: 28px 34px 32px; min-height: 360px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+    }
+    .deck-progress { height: 4px; background: rgba(255,255,255,.1); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+    .deck-progress > i { display: block; height: 100%; background: linear-gradient(90deg, #fb923c, #ea4c1d); transition: width .22s ease; }
+    .stage-kicker { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #fdba74; text-transform: uppercase; margin-bottom: 8px; }
+    .stage-title { margin: 0 0 14px; font-size: 26px; line-height: 1.3; color: #fff; }
+    .stage-body { font-size: 15.5px; line-height: 1.8; color: #dbeafe; }
+    .stage-body code { background: rgba(255,255,255,.12); color: #fed7aa; padding: 2px 6px; border-radius: 5px; }
+    .stage-body ul, .stage-body ol { margin: 10px 0 0; padding-left: 22px; }
+    .stage-body li { margin-bottom: 7px; }
+    .stage-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.12); }
+    .slide-dot {
+      background: rgba(255,255,255,.08); color: #cbd5e1; border: 1px solid rgba(255,255,255,.14);
+      border-radius: 7px; padding: 4px 10px; font-size: 12px; cursor: pointer;
+    }
+    .slide-dot.active { background: #ea4c1d; color: #fff; border-color: #ea4c1d; font-weight: 700; }
+    .notes-wrap { max-width: 1100px; margin: 28px auto 64px; padding: 0 20px; }
+    .slide-card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+      padding: 24px 28px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(15,23,42,.04);
+    }
+    .slide-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .slide-num {
+      display: inline-block; background: #fff4ef; color: #c2370f; border: 1px solid #fed7aa;
+      font-weight: 800; font-size: 12px; padding: 2px 9px; border-radius: 999px;
+    }
+    .slide-card h2 { margin: 4px 0 0; font-size: 20px; color: #0f172a; border: none; padding: 0; }
+    .slide-card p, .slide-card li { color: #334155; font-size: 14.8px; line-height: 1.8; }
+    .slide-card table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px; }
+    .slide-card th, .slide-card td { border: 1px solid #cbd5e1; padding: 8px 11px; text-align: left; }
+    .slide-card th { background: #f8fafc; color: #0f172a; }
+    .slide-card pre { background: #0f172a; color: #e2e8f0; padding: 14px 16px; border-radius: 10px; overflow-x: auto; font-size: 13px; line-height: 1.65; }
+    .slide-card pre code { background: transparent; color: inherit; padding: 0; }
+    .diagram-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin: 14px 0; overflow-x: auto; }
+    @media print {
+      .topbar, .deck-shell, .footer { display: none !important; }
+      .slide-card { break-inside: avoid; page-break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "PresentationDigitalDocument",
+        "name": "中文输入法底层工程技术幻灯片：.scel 解析、RIME/Fcitx5 词库迁移、Win11/macOS 标点与双拼键位映射",
+        "description": "10 页完整工程幻灯片与静态技术讲稿，涵盖 .scel UTF-16LE 二进制偏移、RIME .dict.yaml 与 Linux Fcitx5 libime_pinyindict 编译管线、Win11/macOS 中英标点热键矩阵及 5 大双拼方案映射。",
+        "inLanguage": "zh-CN",
+        "datePublished": "2026-12-29",
+        "dateModified": "2026-12-29",
+        "license": "https://opensource.org/licenses/MIT",
+        "author": {
+          "@type": "Organization",
+          "name": "sogou-dict-kit Open Engineering Notes"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "搜狗 .scel 词库怎么转成 Linux Fcitx5 可直接加载的 .dict 二进制词典？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "先运行 python src/sogou_dict_kit.py convert input.scel -o dict_f5.txt --to fcitx5（或在离线工具箱点导出 Fcitx5 词典源），再用 Fcitx5 官方工具 libime_pinyindict dict_f5.txt ~/.local/share/fcitx5/pinyin/dictionaries/custom.dict 编译并重启 Fcitx5 即可。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Win11 和 macOS 写代码时如何彻底避免中英标点和全角字母误触？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在 Windows 端解除 Shift+Space（全半角）和 Ctrl+Shift+F（简繁切换），系统语言列仅留 1 个美式英文 + 1 个主力中文并用 Win+Space 切换；在 macOS 端启用「使用大写锁定键切换 ABC 输入源」，并用 Ctrl+. 或中文下英文标点模式锁定半角标点。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "小鹤双拼与自然码双拼在跨 Win11、macOS、RIME、Fcitx5 时怎么选？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "小鹤双拼左右手击键最均衡，RIME、Fcitx5 与搜狗输入法均原生支持；若重度依赖 Apple 原生 iOS/macOS 键盘免装第三方输入法，优先选自然码双拼，两者 120 词实测均可比全拼减少 37.0% 击键次数。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Rime .dict.yaml 为什么经常因为编码或缩进导致重新部署失败？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Rime 要求 .dict.yaml 必须是 UTF-8 无 BOM 编码，头部 YAML 元数据块严格用空格缩进不能混用 Tab，而正文词条行必须使用 Tab 分隔词条、空格分词拼音与词频权重。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="./index.html" aria-label="sogou-dict-kit 首页">
+      <svg class="brand-logo" viewBox="0 0 64 64" width="34" height="34" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nav-bg-slides" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FF7838"/>
+            <stop offset="52%" stop-color="#EA4C1D"/>
+            <stop offset="100%" stop-color="#C42F0E"/>
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#nav-bg-slides)"/>
+        <rect x="7.5" y="7.5" width="49" height="45" rx="11.5" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="1.5"/>
+        <rect x="16" y="16" width="14" height="4.2" rx="2.1" fill="#FFFFFF"/>
+        <rect x="34" y="16" width="14" height="4.2" rx="2.1" fill="#FFFFFF" fill-opacity="0.62"/>
+        <rect x="16" y="23.5" width="21" height="3.6" rx="1.8" fill="#FFFFFF" fill-opacity="0.84"/>
+        <path d="M16 37.5H45.5M45.5 37.5L40 32.2M45.5 37.5L40 42.8" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M48 46.8H18.5M18.5 46.8L24 41.5M18.5 46.8L24 52.1" stroke="#FFE4CE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">sogou-dict-kit <span class="brand-ver">Slides</span></span>
+        <span class="brand-sub">10 页中文输入法工程架构幻灯片 · 键盘翻页 + 完整讲稿</span>
+      </span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="./index.html">技术手册</a>
+      <a href="./tool.html">离线工具箱</a>
+      <a class="active" href="./slides.html">技术幻灯片</a>
+      <a href="#sec-all-slides">完整讲稿</a>
+      <a href="https://github.com/yuchenzhul9205-lab/sogou-dict-kit" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+    </nav>
+  </div>
+</header>
+
+<!-- INTERACTIVE PRESENTATION STAGE -->
+<section class="deck-shell" aria-label="交互式工程技术幻灯片播放器">
+  <div class="deck-controls">
+    <div class="deck-meta">
+      <span class="deck-counter" id="slideCounter">Slide 1 / 10</span>
+      <span>支持键盘 <code>←</code> <code>→</code> 翻页 · 下方同步提供全部 10 页静态完整讲稿与数据表</span>
+    </div>
+    <div class="deck-btns">
+      <button class="d-btn" type="button" id="btnPrev">← 上一页</button>
+      <button class="d-btn" type="button" id="btnNext">下一页 →</button>
+      <button class="d-btn" type="button" onclick="window.print()">打印 / 另存 PDF</button>
+    </div>
+  </div>
+  <div class="deck-stage">
+    <div class="deck-progress"><i id="deckBar" style="width:10%"></i></div>
+    <div id="stageContent">
+      <span class="stage-kicker">Slide 01 · Architecture Overview</span>
+      <h1 class="stage-title">中文输入法底层工程架构：.scel 解析、RIME/Fcitx5 迁移、标点与双拼映射</h1>
+      <div class="stage-body">
+        <p>一套覆盖 <strong>Windows 11 / macOS / Linux</strong> 的可迁移中文输入工程方案，核心解决三大开发者痛点：</p>
+        <ul>
+          <li><strong>词库主权与跨引擎转换</strong>：把私有 <code>.scel</code> 细胞词库与 <code>Phrases.ini</code> 无损导出至 <code>RIME</code>、<code>Linux Fcitx5 (libime)</code>、微软拼音 <code>.dat</code> 与 macOS <code>.plist</code>。</li>
+          <li><strong>中英标点与 IDE 热键零冲突</strong>：系统级收口 <code>Ctrl+Shift+F</code>、<code>Shift+Space</code>、<code>Ctrl+.</code> 与 macOS <code>Caps Lock</code> 切源策略。</li>
+          <li><strong>双拼 26 键位映射工程化</strong>：用 120 组跨行业实测语料验证固定 2 键一字带来的 37.0% 省键收益。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="stage-pills" id="slidePills" aria-label="幻灯片页码跳转"></div>
+  </div>
+</section>
+
+<!-- COMPLETE STATIC CRAWLER-FIRST 10-SLIDE DECK & ENGINEERING SPEAKER NOTES -->
+<main class="notes-wrap" id="sec-all-slides">
+
+  <article class="slide-card" data-slide="1" data-kicker="Slide 01 · Architecture Overview" data-title="中文输入法底层工程架构：.scel 解析、RIME/Fcitx5 迁移、标点与双拼映射">
+    <div class="slide-card-head">
+      <div><span class="slide-num">SLIDE 01 / 10</span><h2>为什么工程师需要把中文输入法当成「可版本控制的数据资产」？</h2></div>
+    </div>
+    <p>对每天在 Windows 11、macOS 与 Ubuntu/Arch Linux 间切换的开发者、技术作者与多语办公人士而言，真正稀缺的并非某款客户端本身，而是沉淀数年的<strong>专业术语词库、自定义短语、双拼肌肉记忆与零冲突键位配置</strong>。换机重装系统时，若缺乏标准化的解析与导出流水线，往往面临词频丢失、编码乱码与快捷键重新踩坑的重复劳动。</p>
+    <div class="diagram-box" aria-label="跨平台中文输入法词库转换架构图">
+      <svg viewBox="0 0 880 170" width="100%" height="170" xmlns="http://www.w3.org/2000/svg" role="img">
+        <rect x="8" y="22" width="185" height="52" rx="10" fill="#fff4ef" stroke="#ea4c1d" stroke-width="1.8"/>
+        <text x="100" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">搜狗 .scel (UTF-16LE)</text>
+        <text x="100" y="63" text-anchor="middle" font-size="11" fill="#7c2d12">0x1540 拼音表 + 0x2628 词组</text>
+        <rect x="8" y="96" width="185" height="52" rx="10" fill="#fff4ef" stroke="#ea4c1d" stroke-width="1.8"/>
+        <text x="100" y="119" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">Phrases.ini / .dat</text>
+        <text x="100" y="137" text-anchor="middle" font-size="11" fill="#7c2d12">单多行短语 + 19 动态时间宏</text>
+        <path d="M196 48 L272 82 M196 122 L272 88" stroke="#64748b" stroke-width="2" fill="none"/>
+        <rect x="275" y="42" width="210" height="86" rx="12" fill="#0f172a"/>
+        <text x="380" y="72" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">sogou-dict-kit 统一 IR</text>
+        <text x="380" y="93" text-anchor="middle" font-size="11.5" fill="#94a3b8">DictEntry(word, code, rank, freq)</text>
+        <text x="380" y="112" text-anchor="middle" font-size="11" fill="#fdba74">零上传 · 纯本地 Python / 浏览器</text>
+        <path d="M488 70 L564 34 M488 85 L564 85 M488 100 L564 136" stroke="#ea4c1d" stroke-width="2" fill="none"/>
+        <rect x="568" y="10" width="302" height="44" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+        <text x="719" y="37" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">RIME .dict.yaml (UTF-8 无 BOM + Tab)</text>
+        <rect x="568" y="63" width="302" height="44" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+        <text x="719" y="90" text-anchor="middle" font-size="12.5" font-weight="700" fill="#14532d">Linux Fcitx5 (libime_pinyindict → .dict)</text>
+        <rect x="568" y="116" width="302" height="44" rx="9" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5"/>
+        <text x="719" y="143" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4c1d95">Win11 微软拼音 .dat / macOS .plist</text>
+      </svg>
+    </div>
+    <p>配套的在线解包与转换工具位于 <a href="./tool.html">sogou-dict-kit 离线工具箱</a>，底层字段逐字节解剖见 <a href="./index.html">完整技术手册</a>；桌面各系统官方原版安装包与数字签名核对说明则可查阅 <a href="https://hz-sogou.com/download">全平台官方下载核对指南</a>。</p>
+  </article>
+
+  <article class="slide-card" data-slide="2" data-kicker="Slide 02 · Binary Spec" data-title=".scel 二进制内存布局：UTF-16LE 与 0x1540 / 0x2628 偏移解析">
+    <div class="slide-card-head">
+      <div><span class="slide-num">SLIDE 02 / 10</span><h2>搜狗细胞词库 <code>.scel</code> 二进制结构与 UTF-16LE 避坑要点</h2></div>
+    </div>
+    <p>搜狗细胞词库（<code>.scel</code>）并非压缩包，而是一种紧凑的小端序（Little-Endian）二进制格式，全部中文字符遵循 <a href="https://www.rfc-editor.org/rfc/rfc2781" target="_blank" rel="noopener">IETF RFC 2781（UTF-16 编码标准）</a> 以 <code>UTF-16LE</code> 无 BOM 方式存储：</p>
+    <table>
+      <thead><tr><th>十六进制偏移</th><th>区块名称</th><th>数据结构与解析要点</th></tr></thead>
+      <tbody>
+        <tr><td><code>0x0000–0x000B</code></td><td>文件魔数头</td><td>固定 <code>40 15 00 00 44 43 53 01</code>，用于快速区分真实 <code>.scel</code> 与失效下载 HTML 页面</td></tr>
+        <tr><td><code>0x0130–0x153F</code></td><td>元数据四段</td><td>依次存放词库名（<code>0x130</code>）、分类（<code>0x338</code>）、描述（<code>0x540</code>）与示例词（<code>0xD40</code>），均以 <code>00 00</code> 结尾</td></tr>
+        <tr><td><code>0x1540–0x2627</code></td><td>全局拼音索引表</td><td>跳过 4 字节 <code>9D 01 00 00</code> 后循环读取 <code>(uint16 idx, uint16 len, utf16le py)</code>，建立约 413 个音节字典</td></tr>
+        <tr><td><code>0x2628–EOF</code></td><td>同音词组区块</td><td>每块先读 <code>(same_count, py_bytes_len)</code> 还原拼音串，再循环 <code>same_count</code> 次读词条与 12-byte 扩展词频</td></tr>
+      </tbody>
+    </table>
+    <p>生产环境切忌一次性挂载数十份无关细胞词库导致内存膨胀与排序劣化，建议按行业挑选 2–4 份核心垂直词表，详细领域分类可参考 <a href="https://hz-sogou.com/ciku/">25 大行业专业细胞词库目录</a>。</p>
+  </article>
+
+  <article class="slide-card" data-slide="3" data-kicker="Slide 03 · RIME Pipeline" data-title="无损迁移至 RIME（小狼毫 / 鼠须管）：.dict.yaml 规范与常见部署故障">
+    <div class="slide-card-head">
+      <div><span class="slide-num">SLIDE 03 / 10</span><h2>从 <code>.scel</code> 到 RIME <code>.dict.yaml</code>：UTF-8 无 BOM 与 YAML 缩进铁律</h2></div>
+    </div>
+    <p>开源引擎 <a href="https://github.com/rime/home" target="_blank" rel="noopener">Rime 中州韵（小狼毫 / 鼠须管 / fcitx5-rime）</a> 凭借 100% 本地离线与可编程 Lua 滤镜深受开发者青睐。将 <code>.scel</code> 转为 RIME 词典只需一步 CLI 命令：</p>
+<pre><code># 从 .scel 过滤单字、去重并导出标准 RIME .dict.yaml
+python src/sogou_dict_kit.py convert tech.scel -o custom_tech.dict.yaml --to rime --dict-name custom_tech --min-len 2</code></pre>
+    <ul>
+      <li><strong>三大高频翻车点</strong>：① 文件保存成了带 BOM 的 UTF-8（<code>EF BB BF</code>）导致 YAML 头部解析失败；② <code>columns:</code> 下方缩进混用了 Tab 与空格；③ 词条行正文误用空格代替 Tab，或拼音音节未用空格分隔。</li>
+      <li><strong>Git 版本控制建议</strong>：只将 <code>default.custom.yaml</code> 与 <code>*.dict.yaml</code> 纳入私有 Git 仓库，务必在 <code>.gitignore</code> 中排除 <code>build/</code> 编译产物与 <code>*.userdb/</code> 动态词频二进制目录，避免跨系统同步锁文件冲突。</li>
+    </ul>
+  </article>
+
+  <article class="slide-card" data-slide="4" data-kicker="Slide 04 · Linux Fcitx5 Pipeline" data-title="Linux Fcitx5 (libime_pinyindict) 词典编译与 Wayland 环境变量排错">
+    <div class="slide-card-head">
+      <div><span class="slide-num">SLIDE 04 / 10</span><h2>Linux Fcitx5 词典编译流水线（<code>libime_pinyindict</code>）实战</h2></div>
+    </div>
+    <p>在 Ubuntu 24.04、Arch Linux 与 Fedora 桌面上，<strong>Fcitx5</strong> 依赖 <a href="https://github.com/fcitx/libime" target="_blank" rel="noopener">fcitx/libime</a> 提供的二进制词典格式（<code>.dict</code>）。<code>sogou-dict-kit v1.1.0</code> 现已原生内置 <code>--to fcitx5</code> 输出（空格分隔三列：<code>词条 pin'yin 词频</code>）：</p>
+<pre><code># Step 1: 解析 .scel 并生成 libime 兼容的纯文本词典源
+python src/sogou_dict_kit.py convert samples/sample_tech.scel -o out/tech_fcitx5.txt --to fcitx5
+
+# Step 2: 调用 Fcitx5 官方编译器生成二进制 .dict 并部署至用户词典目录
+mkdir -p ~/.local/share/fcitx5/pinyin/dictionaries/
+libime_pinyindict out/tech_fcitx5.txt ~/.local/share/fcitx5/pinyin/dictionaries/tech.dict
+
+# Step 3: 重载 Fcitx5 使新词典立刻生效
+fcitx5 -r -d</code></pre>
+    <p>若在 Wayland 下的 VS Code / Electron 应用无法唤起候选框，优先在 <code>~/.config/environment.d/fcitx5.conf</code> 持久化 <code>GTK_IM_MODULE=fcitx</code>、<code>QT_IM_MODULE=fcitx</code> 与 <code>XMODIFIERS=@im=fcitx</code>，并排查是否残留 <code>ibus-daemon</code> 争抢输入会话。</p>
+  </article>
+
+  <article class="slide-card" data-slide="5" data-kicker="Slide 05 · Win11 & macOS Punctuation" data-title="Win11 / macOS 中英文标点与全半角冲突工程排查表">
+    <div class="slide-card-head">
+      <div><span class="slide-num">SLIDE 05 / 10</span><h2>Win11 与 macOS 中英文标点错乱及 IDE 热键冲突收口表</h2></div>
+    </div>
+    <p>跨语言写代码、Markdown 技术文档或双语邮件时，标点与热键冲突是最隐蔽的效率杀手。Windows 端底层由 <a href="https://learn.microsoft.com/zh-cn/windows/apps/design/input/input-method-editors" target="_blank" rel="noopener">Microsoft Text Services Framework（TSF）</a> 统一调度，macOS 则由系统输入源框架管理，推荐按以下工程标准一次性固化：</p>
+    <table>
+      <thead><tr><th>组合键 / 触发场景</th><th>默认冲突副作用</th><th>Win11 推荐收口方案</th><th>macOS 推荐收口方案</th></tr></thead>
+      <tbody>
+        <tr><td><code>Ctrl + Shift + F</code></td><td>抢占 VS Code / JetBrains 全局搜索，意外切繁简</td><td>输入法按键设置彻底取消勾选简繁切换</td><td>仅通过菜单栏或冷门组合切换繁简</td></tr>
+        <tr><td><code>Shift + Space</code></td><td>快手混输误触全角宽字母（<code>ＡＢＣ</code>）与宽空格</td><td>永久取消勾选全半角切换热键</td><td>默认关闭全角切换，杜绝全角空格</td></tr>
+        <tr><td><code>Ctrl + .</code></td><td>中英文标点切换，与部分 IDE Quick Fix 冲突</td><td>编码场景开启「中文下使用英文标点」</td><td>搭配 <code>Caps Lock</code> 秒切 ABC 英文输入源</td></tr>
+        <tr><td><code>Win+Space</code> / <code>Ctrl+Space</code></td><td>多输入法循环过长或抢占代码自动补全</td><td>系统仅留 1 美式英文 + 1 主力中文，用 <code>Win+Space</code></td><td>确认 <code>Control+Space</code> 未与 Spotlight 冲突</td></tr>
+      </tbody>
+    </table>
+    <p>当 macOS 安装新输入法后无法切出，或升级系统后候选窗无响应、遇到密码管理器触发 Secure Input 锁定时，可对照 <a href="https://hz-sogou.com/fix/macban">macOS 中文输入法兼容与故障修复指南</a> 按活动监视器与输入源清单逐项恢复。</p>
+  </article>
+
+  <article class="slide-card" data-slide="6" data-kicker="Slide 06 · Shuangpin Keymap" data-title="中文双拼 26 键位映射工程图：小鹤 vs 自然码 vs 搜狗 vs 微软">
+    <div class="slide-card-head">
+      <div><span class="slide-num">SLIDE 06 / 10</span><h2>五大双拼方案核心键位与零声母规则工程对照</h2></div>
+    </div>
+    <p>双拼通过把多字母声母（<code>zh/ch/sh</code>）与复韵母压缩为单键，实现<strong>任意汉字恒定 2 键上屏</strong>。依据开源权威定义 <a href="https://github.com/rime/rime-double-pinyin" target="_blank" rel="noopener">rime-double-pinyin 键位源码</a> 核对 120 组 6 行业长词（共 572 汉字），全拼需 <strong>1,816 键</strong>（均 3.17 键/字），切换双拼后压缩至 <strong>1,144 键</strong>（均 2.00 键/字），<strong>稳定减少 37.0% 击键量</strong>：</p>
+    <table>
+      <thead><tr><th>双拼方案</th><th>声母键（zh / ch / sh）</th><th>零声母规则（a / an / ang / er）</th><th>跨平台核心优势</th></tr></thead>
+      <tbody>
+        <tr><td><strong>小鹤双拼（Xiaohe）</strong></td><td><code>V=zh · I=ch · U=sh</code></td><td>单字双写 / 两字直打 / 三字首字母+韵母（<code>aa / an / ah / er</code>）</td><td>左右手交替最均衡，RIME / Fcitx5 / 搜狗全原生内置</td></tr>
+        <tr><td><strong>自然码（Ziranma）</strong></td><td><code>V=zh · I=ch · U=sh</code></td><td>与小鹤零声母基本一致（<code>aa / an / ah / er</code>）</td><td><strong>Apple iOS / macOS 原生自带</strong>，苹果纯原生生态首选</td></tr>
+        <tr><td><strong>搜狗双拼（标准）</strong></td><td><code>V=zh · I=ch · U=sh</code></td><td>统一以 <code>O</code> 引导（<code>oa / oj / oh / or</code>）</td><td>26 键韵母与自然码完全一致，零声母规则无例外</td></tr>
+        <tr><td><strong>微软双拼（MSPY）</strong></td><td><code>V=zh · I=ch · U=sh</code></td><td>统一以 <code>O</code> 引导；注意 <code>ing</code> 位于分号键 <code>;</code></td><td>Windows 10/11 原生微软拼音默认内置</td></tr>
+      </tbody>
+    </table>
+    <p>各桌面与手机端的完整 26 键位图、速记口诀与 7 天无痛切换计划，可直接查阅 <a href="https://hz-sogou.com/gu/shuangpin">双拼方案设置与键位口诀指南</a>。</p>
+  </article>
+
+  <article class="slide-card" data-slide="7" data-kicker="Slide 07 · macOS & iCloud Sync" data-title="跨端自定义短语资产：Phrases.ini、.dat 与 Apple .plist 协同">
+    <div class="slide-card-head">
+      <div><span class="slide-num">SLIDE 07 / 10</span><h2>一套短语库跑通三端：静态纯文本源驱动多系统同步</h2></div>
+    </div>
+    <p>高频邮箱、Git 命令前缀、发票抬头、会议模板与动态日期宏应维护在单一 UTF-8 源文件里，再按终端自动编译输出：</p>
+    <ul>
+      <li><strong>Windows（搜狗 / 微软拼音）</strong>：直接导出 <code>Phrases.ini</code>（保留多行与 19 个时间宏）或封装为微软拼音 <code>mschxudp .dat</code>（仅单行纯字母缩写）。</li>
+      <li><strong>macOS / iOS 生态</strong>：导出标准 Apple XML <code>TextSubstitutions.plist</code>，直接拖拽进入「系统设置 → 键盘 → 文本替换」（操作规范见 <a href="https://support.apple.com/zh-cn/guide/mac-help/mh35735/mac" target="_blank" rel="noopener">Apple macOS 文本替换官方指南</a>），开启 iCloud 后零第三方依赖自动同步至 iPhone 与 iPad。</li>
+      <li><strong>Lint 静态防覆盖</strong>：导出前运行 <code>check-phrases</code> 体检同缩写+同候选位覆盖冲突及宏拼写错误，防止旧记录被静默吞掉。</li>
+    </ul>
+  </article>
+
+  <article class="slide-card" data-slide="8" data-kicker="Slide 08 · Security & Isolation" data-title="安装包数字签名核验与 OS 沙盒级隐私边界">
+    <div class="slide-card-head">
+      <div><span class="slide-num">SLIDE 08 / 10</span><h2>工程级安全基线：数字签名校验 + 操作系统物理断网沙盒</h2></div>
+    </div>
+    <ol>
+      <li><strong>拒绝二次封装下载器</strong>：获取任何输入法客户端均须核对官方服务器来源并检查文件属性中的<strong>有效数字签名</strong>；若 Windows SmartScreen 或 macOS Gatekeeper 弹出安全告警，<strong>立即中止安装并删除可疑文件</strong>，绝不绕过系统防护。</li>
+      <li><strong>iOS 物理断网边界</strong>：在「设置 → 通用 → 键盘」中关闭第三方键盘的「允许完全访问」，iOS 沙盒将在内核层直接切断联网权限，仅凭本地词库打字。</li>
+      <li><strong>词库转换零上传</strong>：个人短语常含公司域名、地址与内部项目代号，使用浏览器本地内存解析或纯离线 Python CLI 处理可彻底消除敏感信息外泄风险。</li>
+    </ol>
+  </article>
+
+  <article class="slide-card" data-slide="9" data-kicker="Slide 09 · Companion Field Notes" data-title="延伸实机笔记与跨平台排障案例索引">
+    <div class="slide-card-head">
+      <div><span class="slide-num">SLIDE 09 / 10</span><h2>跨平台实测参考索引（港台 / 桌面排障 / 多引擎横评）</h2></div>
+    </div>
+    <p>为便于不同操作系统与语境下的用户交叉核对排障细节，以下汇集了同系列跨平台工程笔记与实机对照资料：</p>
+    <ul>
+      <li><strong>跨平台路径与编码总索引</strong>：<a href="https://sites.google.com/view/zh-ime-resources-hub" target="_blank" rel="noopener">2026 港澳台中文输入法技术档案路径、词库编码规范与排障资源库</a>（整理 Win11 / macOS / Linux / iOS 核心本地路径与四大编码矩阵）。</li>
+      <li><strong>Win11 / macOS 排障实操手册</strong>：<a href="https://hk-ime-fix-guide.weebly.com/" target="_blank" rel="noopener">Windows 11 / macOS 打不出中文、候选框消失与手机隐私隔离排障手册</a>（含 <code>ctfmon.exe</code> TSF 定界、4K 高 DPI 坐标复位与安全输入解除）。</li>
+      <li><strong>四大中文输入法年度实测对比</strong>：<a href="https://imeworkflow2026.pixnet.net/blog/posts/976304412773465473" target="_blank" rel="noopener">2026 跨平台中文输入法深度评测与实战选型（微软拼音 / 搜狗 / 双拼 / Rime）</a>（含效能、纯净度与边打边译完整对比表）。</li>
+      <li><strong>同仓库配套页</strong>：<a href="./index.html">sogou-dict-kit 二进制规范与排障树手册</a> · <a href="./tool.html">浏览器 100% 本地离线词库转换工具箱</a>。</li>
+    </ul>
+  </article>
+
+  <article class="slide-card" data-slide="10" data-kicker="Slide 10 · FAQ & Takeaways" data-title="高频工程问答（FAQ）与 3 分钟落地清单">
+    <div class="slide-card-head">
+      <div><span class="slide-num">SLIDE 10 / 10</span><h2>高频工程问答（FAQ）</h2></div>
+    </div>
+    <h3>1. 搜狗 <code>.scel</code> 词库怎么转成 Linux Fcitx5 可直接加载的 <code>.dict</code> 二进制词典？</h3>
+    <p>先运行 <code>python src/sogou_dict_kit.py convert input.scel -o dict_f5.txt --to fcitx5</code>（或直接在本站 <a href="./tool.html">离线工具箱</a> 点「导出 Linux Fcitx5」），再用官方命令 <code>libime_pinyindict dict_f5.txt ~/.local/share/fcitx5/pinyin/dictionaries/custom.dict</code> 编译后重载 Fcitx5 即可。</p>
+    <h3>2. Win11 和 macOS 写代码时如何彻底避免中英标点和全角字母误触？</h3>
+    <p>Windows 端解除 <code>Shift+Space</code> 与 <code>Ctrl+Shift+F</code>，语言列精简为「1 美式英文 + 1 主力中文」并用 <code>Win+Space</code> 切换；macOS 端开启「使用大写锁定键切换 ABC 输入源」，在写代码或 Markdown 时启用中文下英文标点模式。</p>
+    <h3>3. 小鹤双拼与自然码双拼在跨 Win11、macOS、RIME、Fcitx5 时怎么选？</h3>
+    <p>小鹤双拼左右手击键最均衡，RIME、Fcitx5 与搜狗均原生支持；若重度依赖苹果原生 iOS/macOS 键盘免装第三方软件，优先选自然码双拼。两者实测均比全拼省键 37.0%。</p>
+    <h3>4. Rime <code>.dict.yaml</code> 为什么经常因为编码或缩进导致重新部署失败？</h3>
+    <p>Rime 要求 <code>.dict.yaml</code> 必须是 UTF-8 无 BOM 编码，YAML 头部只允许空格缩进，词条正文必须用 Tab 分隔词条、空格分词拼音与整数权重。</p>
+  </article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-links">
+    <a href="./index.html">技术手册</a>
+    <a href="./tool.html">离线工具箱</a>
+    <a href="./slides.html">技术幻灯片</a>
+    <a href="https://github.com/yuchenzhul9205-lab/sogou-dict-kit" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+  </div>
+  <div>sogou-dict-kit · MIT License · 开源中文输入法词库规范与工程幻灯片（第三方技术资料，与软件厂商无隶属关系）。</div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  const cards = Array.from(document.querySelectorAll('.slide-card[data-slide]'));
+  const total = cards.length;
+  let cur = 0;
+
+  const counterEl = document.getElementById('slideCounter');
+  const barEl = document.getElementById('deckBar');
+  const stageEl = document.getElementById('stageContent');
+  const pillsEl = document.getElementById('slidePills');
+
+  const SUMMARIES = [
+    `<p>将个人词库、专业术语表与双拼键位沉淀为<strong>可跨系统迁移的纯文本与开源脚本资产</strong>：</p><ul><li><code>.scel</code> / <code>Phrases.ini</code> → <code>RIME</code> / <code>Linux Fcitx5 (libime)</code> / Win11 <code>.dat</code> / macOS <code>.plist</code></li><li>Win11 &amp; macOS 中英标点与 IDE 热键零冲突收口基线</li><li>120 词实测验证双拼固定 2 键一字省键 <strong>37.0%</strong></li></ul>`,
+    `<p>搜狗 <code>.scel</code> 为小端序 <code>UTF-16LE</code> 紧凑二进制格式，核心偏移：</p><ul><li><code>0x0000</code>：固定魔数 <code>40 15 00 00 44 43 53 01</code></li><li><code>0x0130–0x153F</code>：词库名 / 分类 / 描述 / 示例词（Null 结尾）</li><li><code>0x1540</code>：全局拼音索引表（<code>9D 01 00 00</code> + uint16 索引）</li><li><code>0x2628–EOF</code>：同音词组块 + 12-byte 扩展词频区</li></ul>`,
+    `<p>导出 RIME <code>.dict.yaml</code> 三条硬性规范：</p><ul><li>文件必须为 <strong>UTF-8 无 BOM</strong>，YAML 头部严禁混用 Tab 缩进</li><li>正文三列以 <code>Tab</code> 分隔，拼音音节以空格分词（<code>fan xiang dai li</code>）</li><li>Git 版控仅提交 <code>*.yaml</code> 源码，忽略 <code>build/</code> 与 <code>*.userdb/</code></li></ul>`,
+    `<p><code>sogou-dict-kit v1.1.0</code> 原生支持 <strong>Linux Fcitx5 (libime)</strong> 编译管线：</p><ul><li>CLI 一键导出：<code>python src/sogou_dict_kit.py convert in.scel -o out.txt --to fcitx5</code></li><li>格式为 <code>词条 pin'yin 词频</code>，由 <code>libime_pinyindict out.txt custom.dict</code> 编译生效</li><li>Wayland/Electron 环境统一通过 <code>~/.config/environment.d/fcitx5.conf</code> 注入变量</li></ul>`,
+    `<p>Win11 &amp; macOS 中英标点与热键避坑铁律：</p><ul><li>永久解绑 <code>Ctrl+Shift+F</code>（防撞 IDE 全局搜索）与 <code>Shift+Space</code>（防误切全角宽字）</li><li>Windows 精简为「1 美式英文 + 1 主力中文」，统一 <code>Win+Space</code> 两段切换</li><li>macOS 启用「大写锁定键切 ABC」，写代码开启中文下英文半角标点</li></ul>`,
+    `<p>五大双拼方案核心差异（120 词实测 1,816 键 → 1,144 键，省键 <strong>37.0%</strong>）：</p><ul><li><strong>小鹤双拼</strong>：左右手均衡，RIME / Fcitx5 / 搜狗原生内置</li><li><strong>自然码双拼</strong>：Apple iOS / macOS 系统原生自带免装第三方 App</li><li><strong>搜狗 / 微软双拼</strong>：零声母统一 <code>O</code> 引导（微软 <code>ing</code> 在分号键 <code>;</code>）</li></ul>`,
+    `<p>单一 UTF-8 短语源驱动全平台同步：</p><ul><li>Windows 搜狗保留多行短语与 19 个 <code>#</code> 动态时间宏；微软拼音封装 <code>mschxudp .dat</code></li><li>macOS / iOS 导出 <code>TextSubstitutions.plist</code> 拖入「文本替换」走 iCloud 原生同步</li><li>导出前执行 <code>check-phrases</code> 自动揪出同缩写同候选位覆盖冲突</li></ul>`,
+    `<p>输入法部署与词库转换安全底线：</p><ul><li>官方原版安装包右键核验有效数字签名，遇 SmartScreen / Gatekeeper 告警立即中止</li><li>iOS 关闭「允许完全访问」即可在系统沙盒层物理断网</li><li>词库与短语转换 100% 本地内存或离线 Python 执行，零敏感数据上传</li></ul>`,
+    `<p>同系列跨平台实机参考与排障索引（完整可点击链接见下方 Slide 09 卡片）：</p><ul><li>港澳台跨平台输入法路径、四大词库编码规范与排障总索引</li><li>Windows 11 / macOS 打不出中文、TSF <code>ctfmon.exe</code> 与隐私隔离排障手册</li><li>2026 四大中文输入法深度横评与边打边译实战选型</li></ul>`,
+    `<p>3 分钟落地 Checklist：</p><ol><li>精简系统语言列为 <code>1 英文 + 1 主力中文</code> 并解绑冲突热键</li><li>用 <code>sogou-dict-kit</code> 导出当前短语与行业词库至 RIME / Fcitx5 / .plist 备份</li><li>按需切换小鹤或自然码双拼，配合离线工具长期持有个人输入资产</li></ol>`
+  ];
+
+  function render(idx) {
+    cur = (idx + total) % total;
+    const card = cards[cur];
+    counterEl.textContent = `Slide ${cur + 1} / ${total}`;
+    barEl.style.width = `${((cur + 1) / total) * 100}%`;
+    stageEl.innerHTML = `<span class="stage-kicker">${card.dataset.kicker}</span><h1 class="stage-title">${card.dataset.title}</h1><div class="stage-body">${SUMMARIES[cur]}</div>`;
+    Array.from(pillsEl.children).forEach((b, i) => b.classList.toggle('active', i === cur));
+  }
+
+  cards.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'slide-dot' + (i === 0 ? ' active' : '');
+    btn.textContent = String(i + 1).padStart(2, '0');
+    btn.title = c.dataset.title;
+    btn.addEventListener('click', () => render(i));
+    pillsEl.appendChild(btn);
+  });
+
+  document.getElementById('btnPrev').addEventListener('click', () => render(cur - 1));
+  document.getElementById('btnNext').addEventListener('click', () => render(cur + 1));
+  document.addEventListener('keydown', e => {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') render(cur + 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') render(cur - 1);
+  });
+})();
+</script>
+</body>
+</html>

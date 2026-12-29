@@ -367,6 +367,19 @@ def export_rime_yaml(entries: Sequence[DictEntry], dict_name: str = "sogou_custo
     return "\n".join(lines) + "\n"
 
 
+def export_fcitx5_txt(entries: Sequence[DictEntry]) -> str:
+    """Export entries to Fcitx5 libime_pinyindict source format: 'word py1\'py2 freq'."""
+    lines: List[str] = []
+    for e in entries:
+        word = e.word.replace("\r", "").replace("\n", " ").replace("\t", " ").strip()
+        syllables = [s for s in re.split(r"['\s]+", e.code.strip().lower()) if s]
+        if not word or not syllables:
+            continue
+        py_apos = "'".join(syllables)
+        lines.append(f"{word} {py_apos} {max(1, e.freq)}")
+    return "\n".join(lines) + "\n"
+
+
 def export_macos_plist(entries: Sequence[DictEntry]) -> str:
     """Export entries to macOS Text Substitutions (.plist) XML format."""
     items: List[str] = []
@@ -510,7 +523,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_conv = sub.add_parser("convert", help="转换词库或自定义短语格式")
     p_conv.add_argument("input", type=Path)
     p_conv.add_argument("-o", "--output", type=Path, required=True)
-    p_conv.add_argument("--to", required=True, choices=["phrases", "rime", "mspinyin", "macos-plist", "txt", "csv", "json"])
+    p_conv.add_argument("--to", required=True, choices=["phrases", "rime", "fcitx5", "mspinyin", "macos-plist", "txt", "csv", "json"])
     p_conv.add_argument("--txt-mode", default="word_code_freq", choices=["word_only", "code_word", "word_code_freq"])
     p_conv.add_argument("--dict-name", default="sogou_custom")
     p_conv.add_argument("--min-len", type=int, default=1)
@@ -521,7 +534,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_merge = sub.add_parser("merge", help="合并多个词库/短语文件并去重输出")
     p_merge.add_argument("inputs", type=Path, nargs="+")
     p_merge.add_argument("-o", "--output", type=Path, required=True)
-    p_merge.add_argument("--to", default="phrases", choices=["phrases", "rime", "mspinyin", "macos-plist", "txt", "csv", "json"])
+    p_merge.add_argument("--to", default="phrases", choices=["phrases", "rime", "fcitx5", "mspinyin", "macos-plist", "txt", "csv", "json"])
 
     p_chk = sub.add_parser("check-phrases", help="体检 Phrases.ini（检查候选位冲突与时间宏拼写）")
     p_chk.add_argument("input", type=Path)
@@ -605,6 +618,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             args.output.write_text(export_phrases_ini(filtered), encoding="utf-8")
         elif args.to == "rime":
             args.output.write_text(export_rime_yaml(filtered, dict_name), encoding="utf-8")
+        elif args.to == "fcitx5":
+            args.output.write_text(export_fcitx5_txt(filtered), encoding="utf-8")
         elif args.to == "macos-plist":
             args.output.write_text(export_macos_plist(filtered), encoding="utf-8")
         elif args.to == "txt":

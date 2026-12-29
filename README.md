@@ -9,9 +9,9 @@
 ![License](https://img.shields.io/badge/License-MIT-ea4c1d?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.8%2B%20Zero%20Deps-2563eb?style=flat-square)
 ![Offline Web](https://img.shields.io/badge/Web%20Tool-100%25%20Local%20Offline-15803d?style=flat-square)
-![Formats](https://img.shields.io/badge/Formats-.scel%20%7C%20.dat%20%7C%20.ini%20%7C%20Rime%20%7C%20.plist-475569?style=flat-square)
+![Formats](https://img.shields.io/badge/Formats-.scel%20%7C%20.dat%20%7C%20.ini%20%7C%20Rime%20%7C%20Fcitx5%20%7C%20.plist-475569?style=flat-square)
 
-[在线交互技术手册](https://yuchenzhul9205-lab.github.io/sogou-dict-kit/) · [浏览器离线工具箱](https://yuchenzhul9205-lab.github.io/sogou-dict-kit/tool.html) · [Markdown 完整手册](./guide/sogou-ime-complete-guide.md) · [配套中文知识库](https://hz-sogou.com/)
+[在线交互技术手册](https://yuchenzhul9205-lab.github.io/sogou-dict-kit/) · [浏览器离线工具箱](https://yuchenzhul9205-lab.github.io/sogou-dict-kit/tool.html) · [10 页技术幻灯片](https://yuchenzhul9205-lab.github.io/sogou-dict-kit/slides.html) · [Markdown 完整手册](./guide/sogou-ime-complete-guide.md) · [配套中文知识库](https://hz-sogou.com/)
 
 </div>
 
@@ -54,6 +54,7 @@ flowchart LR
 | 搜狗 `Phrases.ini` 单行/多行解析与冲突体检 | ✅ 实时高亮告警 | ✅ `check-phrases` |
 | 搜狗 `#` 动态时间宏实时预览（`$year` / `$weekday_cn` 等） | ✅ 按本机时钟实时展开 | ✅ 宏拼写静态校验 |
 | 导出 Rime `.dict.yaml`（UTF-8 无 BOM） | ✅ | ✅ `--to rime` |
+| 导出 Linux Fcitx5 `libime_pinyindict` 词典源（`.txt` → `.dict`） | ✅ | ✅ `--to fcitx5` |
 | 导出 macOS 文本替换 `.plist` | ✅ | ✅ `--to macos-plist` |
 | 导出纯文本 `.txt`（3 种模板）/ `.csv` / `.json` | ✅ | ✅ `--to txt/csv/json` |
 | 多文件合并与词长/词频过滤去重 | ✅ 实时筛选 | ✅ `merge` / `--min-len` / `--min-freq` |
@@ -77,8 +78,10 @@ python src/sogou_dict_kit.py convert samples/sample_tech.scel -o out/UserDefined
 # 4. 微软拼音 .dat -> 搜狗 Phrases.ini（双向无损）
 python src/sogou_dict_kit.py convert out/UserDefinedPhrase.dat -o out/Phrases.ini --to phrases
 
-# 5. 搜狗 .scel -> Rime .dict.yaml
+# 5. 搜狗 .scel -> Rime .dict.yaml / Linux Fcitx5 libime 词典源
 python src/sogou_dict_kit.py convert samples/sample_tech.scel -o out/tech.dict.yaml --to rime --min-len 2
+python src/sogou_dict_kit.py convert samples/sample_tech.scel -o out/tech_fcitx5.txt --to fcitx5
+libime_pinyindict out/tech_fcitx5.txt ~/.local/share/fcitx5/pinyin/dictionaries/tech.dict
 
 # 6. 体检 Phrases.ini（检查候选位冲突与动态时间宏拼写）
 python src/sogou_dict_kit.py check-phrases samples/sample_phrases.ini
@@ -112,12 +115,13 @@ sogou-dict-kit/
 
 ---
 
-## 配套中文图文知识库
+## 配套中文图文知识库与跨平台实测笔记
 
-- [搜狗输入法下载与使用知识库 (hz-sogou.com)](https://hz-sogou.com/) — 全平台安装指引与多端使用总入口
-- [25 大行业细胞词库挂载指南](https://hz-sogou.com/ciku/) — 编程、医学、法律、金融等行业词库介绍
-- [自定义短语设置与同步图文教程](https://hz-sogou.com/setup/duanyu) — Windows / Mac 配置入口与云同步排查
-- [Windows / Mac 常见故障排查专栏](https://hz-sogou.com/fix/zhongwen) — 打不出中文、卡顿与权限异常修复
+- [搜狗输入法全平台官方下载核对 (hz-sogou.com/download)](https://hz-sogou.com/download) — Windows / macOS / Linux / iOS 原版来源与数字签名说明
+- [25 大行业细胞词库挂载指南 (hz-sogou.com/ciku/)](https://hz-sogou.com/ciku/) — 编程、运维、医学、法律、金融等行业词库目录
+- [中文双拼方案键位与记忆口诀 (hz-sogou.com/gu/shuangpin)](https://hz-sogou.com/gu/shuangpin) — 小鹤 / 自然码 / 搜狗 / 微软双拼跨端开启指南
+- [Windows / macOS 常见故障排查专栏 (hz-sogou.com/fix/zhongwen)](https://hz-sogou.com/fix/zhongwen) · [macOS 兼容修复](https://hz-sogou.com/fix/macban)
+- 延伸社区笔记：[跨平台输入法路径与编码资源库](https://sites.google.com/view/zh-ime-resources-hub) · [Win11/macOS 排障实操手册](https://hk-ime-fix-guide.weebly.com/) · [2026 四大中文输入法实测横评](https://imeworkflow2026.pixnet.net/blog/posts/976304412773465473)
 
 ## License
 

@@ -26,7 +26,7 @@
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "All (Browser Local)",
         "datePublished": "2026-12-20",
-        "dateModified": "2026-12-20",
+        "dateModified": "2026-12-29",
         "description": "纯本地零上传的搜狗细胞词库 (.scel)、Phrases.ini 自定义短语、微软拼音 mschxudp (.dat)、Rime (.dict.yaml) 与 macOS (.plist) 跨平台转换与体检工具。",
         "inLanguage": "zh-CN",
         "license": "https://opensource.org/licenses/MIT"
@@ -117,6 +117,7 @@
     <nav class="nav-links" aria-label="主导航">
       <a href="./index.html">技术手册</a>
       <a class="active" href="./tool.html">离线工具箱</a>
+      <a href="./slides.html">技术幻灯片</a>
       <a href="#sec-spec">格式兼容表</a>
       <a href="#sec-faq">排错问答</a>
       <a href="https://github.com/yuchenzhul9205-lab/sogou-dict-kit" target="_blank" rel="noopener">GitHub 源码 ↗</a>
@@ -190,6 +191,7 @@
         <button class="btn btn-primary btn-sm" type="button" data-export="phrases">导出搜狗 Phrases.ini</button>
         <button class="btn btn-primary btn-sm" type="button" data-export="mspinyin">导出微软拼音 .dat (mschxudp)</button>
         <button class="btn btn-outline btn-sm" type="button" data-export="rime">导出 Rime .dict.yaml</button>
+        <button class="btn btn-outline btn-sm" type="button" data-export="fcitx5">导出 Linux Fcitx5 (.txt / libime)</button>
         <button class="btn btn-outline btn-sm" type="button" data-export="plist">导出 macOS .plist</button>
         <button class="btn btn-outline btn-sm" type="button" data-export="txt">导出纯文本 .txt</button>
         <button class="btn btn-outline btn-sm" type="button" data-export="csv">导出 .csv</button>
@@ -226,6 +228,7 @@
       <button class="btn btn-primary btn-sm" type="button" id="btnExpIni">下载搜狗 Phrases.ini</button>
       <button class="btn btn-primary btn-sm" type="button" id="btnExpIniDat">转为微软拼音 .dat</button>
       <button class="btn btn-outline btn-sm" type="button" id="btnExpIniRime">转为 Rime .dict.yaml</button>
+      <button class="btn btn-outline btn-sm" type="button" id="btnExpIniFcitx5">转为 Fcitx5 词典源</button>
       <button class="btn btn-outline btn-sm" type="button" id="btnExpIniPlist">转为 macOS .plist</button>
     </div>
   </section>
@@ -245,6 +248,10 @@
       <div class="guide-card">
         <strong>Rime（小狼毫 / 鼠须管）</strong>
         将导出的 <code>.dict.yaml</code>（UTF-8 无 BOM，遵循 <a href="https://yaml.org/spec/1.2.2/" target="_blank" rel="noopener">YAML 1.2.2 规范</a>）放入用户目录，在主词典 <code>import_tables</code> 引入后点击「重新部署」生效（架构参阅 <a href="https://github.com/rime/home" target="_blank" rel="noopener">Rime 官方仓库</a>）。
+      </div>
+      <div class="guide-card">
+        <strong>Linux Fcitx5（<code>libime_pinyindict</code>）</strong>
+        将导出的 Fcitx5 文本词典通过 <code>libime_pinyindict sogou_fcitx5.txt ~/.local/share/fcitx5/pinyin/dictionaries/sogou.dict</code> 编译为二进制词典后重启 Fcitx5（工具规范见 <a href="https://github.com/fcitx/libime" target="_blank" rel="noopener">fcitx/libime 官方仓库</a>）。
       </div>
       <div class="guide-card">
         <strong>macOS 系统原生文本替换</strong>
@@ -296,6 +303,14 @@
             <td>基础词典仅单行，扩展需 Lua</td>
             <td>第 3 列整数权重</td>
             <td>头部缩进严禁混用 Tab；拼音以空格分词，改后必须点击「重新部署」编译</td>
+          </tr>
+          <tr>
+            <td><strong>Linux Fcitx5 <code>.txt</code> → <code>.dict</code></strong></td>
+            <td>纯文本源 → libime 二进制</td>
+            <td>UTF-8 无 BOM</td>
+            <td>基础词典单行，短语放 <code>customphrase</code></td>
+            <td>第 3 列整数权重</td>
+            <td>拼音音节以单引号 <code>'</code> 分隔（如 <code>fan'xiang'dai'li</code>），由 <code>libime_pinyindict</code> 编译后置入字典目录</td>
           </tr>
           <tr>
             <td><strong>macOS <code>.plist</code></strong></td>
@@ -656,6 +671,16 @@
     return lines.join('\n') + '\n';
   }
 
+  function toFcitx5Txt(entries) {
+    const lines = [];
+    for (const e of entries) {
+      const w = e.word.replace(/[\r\n\t]+/g, ' ').trim();
+      const c = e.code.trim().toLowerCase().split(/['\s]+/).filter(Boolean).join("'");
+      if (w && c) lines.push(`${w} ${c} ${Math.max(1, e.freq || 100)}`);
+    }
+    return lines.join('\n') + '\n';
+  }
+
   function escXml(s) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -853,6 +878,7 @@
       if (t === 'phrases') downloadBlob(toPhrasesIni(list), 'Phrases.ini', 'text/plain;charset=utf-8');
       else if (t === 'mspinyin') downloadBlob(buildMsPinyinDat(list), 'UserDefinedPhrase.dat', 'application/octet-stream');
       else if (t === 'rime') downloadBlob(toRimeYaml(list, 'sogou_converted'), 'sogou_converted.dict.yaml', 'text/yaml;charset=utf-8');
+      else if (t === 'fcitx5') downloadBlob(toFcitx5Txt(list), 'sogou_fcitx5.txt', 'text/plain;charset=utf-8');
       else if (t === 'plist') downloadBlob(toMacPlist(list), 'TextSubstitutions.plist', 'application/xml;charset=utf-8');
       else if (t === 'txt') downloadBlob(toTxt(list, document.getElementById('txtMode').value), 'sogou_dict.txt', 'text/plain;charset=utf-8');
       else if (t === 'csv') downloadBlob(toCsv(list), 'sogou_dict.csv', 'text/csv;charset=utf-8');
@@ -916,6 +942,7 @@
   document.getElementById('btnExpIni').addEventListener('click', () => downloadBlob(toPhrasesIni(parsePhrasesIni(editor.value)), 'Phrases.ini', 'text/plain;charset=utf-8'));
   document.getElementById('btnExpIniDat').addEventListener('click', () => downloadBlob(buildMsPinyinDat(parsePhrasesIni(editor.value)), 'UserDefinedPhrase.dat', 'application/octet-stream'));
   document.getElementById('btnExpIniRime').addEventListener('click', () => downloadBlob(toRimeYaml(parsePhrasesIni(editor.value), 'sogou_phrases'), 'sogou_phrases.dict.yaml', 'text/yaml;charset=utf-8'));
+  document.getElementById('btnExpIniFcitx5').addEventListener('click', () => downloadBlob(toFcitx5Txt(parsePhrasesIni(editor.value)), 'sogou_phrases_fcitx5.txt', 'text/plain;charset=utf-8'));
   document.getElementById('btnExpIniPlist').addEventListener('click', () => downloadBlob(toMacPlist(parsePhrasesIni(editor.value)), 'TextSubstitutions.plist', 'application/xml;charset=utf-8'));
 
   lintAndRenderPhrases();

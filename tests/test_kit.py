@@ -59,10 +59,14 @@ class TestSogouDictKit(unittest.TestCase):
         self.assertEqual(len(rep["rank_conflicts"]), 1)
         self.assertEqual(rep["unknown_macros"], [("bad", "$wrongmacro")])
 
-    def test_rime_yaml_and_macos_plist(self):
+    def test_rime_yaml_fcitx5_and_macos_plist(self):
         yml = sdk.export_rime_yaml(self.sample, "dev_terms")
         self.assertIn("name: dev_terms", yml)
         self.assertIn("反向代理\tfan xiang dai li\t950", yml)
+
+        f5 = sdk.export_fcitx5_txt(self.sample)
+        self.assertIn("反向代理 fan'xiang'dai'li 950", f5)
+        self.assertIn("细胞词库 xi'bao'ci'ku 880", f5)
 
         plist = sdk.export_macos_plist(self.sample)
         root = ET.fromstring(plist)
@@ -75,9 +79,12 @@ class TestSogouDictKit(unittest.TestCase):
             scel_p = tdp / "demo.scel"
             dat_p = tdp / "ms.dat"
             ini_p = tdp / "Phrases.ini"
+            f5_p = tdp / "fcitx5_dict.txt"
             self.assertEqual(sdk.main(["make-sample-scel", "-o", str(scel_p)]), 0)
             self.assertEqual(sdk.main(["convert", str(scel_p), "-o", str(dat_p), "--to", "mspinyin"]), 0)
             self.assertEqual(sdk.main(["convert", str(dat_p), "-o", str(ini_p), "--to", "phrases"]), 0)
+            self.assertEqual(sdk.main(["convert", str(scel_p), "-o", str(f5_p), "--to", "fcitx5"]), 0)
+            self.assertIn("细胞词库 xi'bao'ci'ku 950", f5_p.read_text(encoding="utf-8"))
             rep = sdk.check_phrases_ini(ini_p.read_text(encoding="utf-8"))
             self.assertEqual(rep["total_entries"], 12)
             self.assertTrue(rep["ok"])

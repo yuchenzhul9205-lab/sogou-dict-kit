@@ -24,7 +24,7 @@
     "description": "完整剖析搜狗 .scel 细胞词库二进制布局、Phrases.ini 自定义短语动态时间宏、微软拼音 mschxudp .dat 与 Rime/macOS 无损互转及高频故障工程化排查。",
     "inLanguage": "zh-CN",
     "datePublished": "2026-12-20",
-    "dateModified": "2026-12-20",
+    "dateModified": "2026-12-29",
     "proficiencyLevel": "Intermediate",
     "dependencies": "Python 3.8+ (可选 CLI) 或现代浏览器 (离线 Web 工具)"
   }
@@ -61,6 +61,7 @@
     <nav class="nav-links" aria-label="主导航">
       <a class="active" href="./index.html">技术手册</a>
       <a href="./tool.html">离线工具箱</a>
+      <a href="./slides.html">技术幻灯片</a>
       <a href="#sec-scel">.scel 规范</a>
       <a href="#sec-troubleshoot">排障树</a>
       <a href="https://github.com/yuchenzhul9205-lab/sogou-dict-kit" target="_blank" rel="noopener">GitHub 源码 ↗</a>
@@ -497,6 +498,7 @@ zb,1=
             <tr><td><strong>搜狗输入法</strong></td><td><code>.scel</code> / <code>Phrases.ini</code></td><td>二进制 UTF-16LE / 纯文本 INI</td><td>支持多行短语与动态时间宏；客户端内可直接挂载管理细胞词库</td></tr>
             <tr><td><strong>Windows 微软拼音</strong></td><td><code>.dat</code> (<code>mschxudp</code>)</td><td>64 B 文件头 + <code>uint32</code> 偏移表 + UTF-16LE 记录（系统 IME 机制见 <a href="https://learn.microsoft.com/zh-cn/windows/apps/design/input/input-method-editors" target="_blank" rel="noopener">Microsoft IME 文档</a>）</td><td>不支持换行多行短语；缩写仅限纯英文字母且建议 ≤ 32 字符</td></tr>
             <tr><td><strong>Rime / 小狼毫 / 鼠须管</strong></td><td><code>.dict.yaml</code></td><td>符合 <a href="https://yaml.org/spec/1.2.2/" target="_blank" rel="noopener">YAML 1.2.2</a> 头部声明 + <code>词条&lt;Tab&gt;空格分词拼音&lt;Tab&gt;词频</code></td><td>必须保存为 <strong>UTF-8 无 BOM</strong>；YAML 头部缩进禁用 Tab；改后需「重新部署」</td></tr>
+            <tr><td><strong>Linux Fcitx5 (<code>libime</code>)</strong></td><td><code>.txt</code> → <code>.dict</code></td><td>UTF-8 空格分隔（<code>词条 pin'yin 词频</code>），由 <code>libime_pinyindict</code> 编译</td><td>编译后放入 <code>~/.local/share/fcitx5/pinyin/dictionaries/</code> 生效（引擎文档见 <a href="https://github.com/fcitx/libime" target="_blank" rel="noopener">fcitx/libime 官方仓库</a>）</td></tr>
             <tr><td><strong>macOS 系统原生</strong></td><td><code>.plist</code></td><td>标准 Apple Property List XML（<code>phrase</code> + <code>shortcut</code>）</td><td>拖入「系统设置 → 键盘 → 文本替换」（见 <a href="https://support.apple.com/zh-cn/guide/mac-help/mh35735/mac" target="_blank" rel="noopener">Apple 官方指南</a>）即可随 iCloud 同步</td></tr>
           </tbody>
         </table>
@@ -514,8 +516,10 @@ python src/sogou_dict_kit.py inspect samples/sample_tech.scel --limit 10
 <span class="tok-com"># 2. 搜狗 .scel -> Windows 10/11 微软拼音 .dat (mschxudp)</span>
 python src/sogou_dict_kit.py convert samples/sample_tech.scel -o out/ms.dat --to mspinyin
 
-<span class="tok-com"># 3. 搜狗 .scel -> Rime .dict.yaml（支持词长过滤与自动去重）</span>
+<span class="tok-com"># 3. 搜狗 .scel -> Rime .dict.yaml / Linux Fcitx5 (libime_pinyindict)</span>
 python src/sogou_dict_kit.py convert samples/sample_tech.scel -o out/tech.dict.yaml --to rime --min-len 2
+python src/sogou_dict_kit.py convert samples/sample_tech.scel -o out/tech_fcitx5.txt --to fcitx5
+libime_pinyindict out/tech_fcitx5.txt ~/.local/share/fcitx5/pinyin/dictionaries/tech.dict
 
 <span class="tok-com"># 4. 微软拼音 .dat 反向转回搜狗 Phrases.ini</span>
 python src/sogou_dict_kit.py convert out/ms.dat -o out/Phrases.ini --to phrases
@@ -622,9 +626,17 @@ python src/sogou_dict_kit.py check-phrases samples/sample_phrases.ini</code></pr
           <strong>Microsoft Windows IME 官方技术文档 <span>↗</span></strong>
           <span>Windows 文本服务框架（TSF）与微软拼音自定义短语底层兼容说明</span>
         </a>
-        <a class="ref-card" href="https://yuchenzhul9205-lab.github.io/chinese-ime-guide-2026/" target="_blank" rel="noopener">
-          <strong>2026 中文输入法深度横评与零打扰调优指南 <span>↗</span></strong>
-          <span>搜狗 / 微软拼音 / 微信输入法 / Rime 实测对比、隐私隔离与 3 分钟清爽配置</span>
+        <a class="ref-card" href="./slides.html">
+          <strong>中文输入法工程技术幻灯片（10 页交互演示） <span>→</span></strong>
+          <span>图解 .scel UTF-16LE、RIME/Fcitx5 词典编译、Win11/macOS 标点冲突与双拼键位映射</span>
+        </a>
+        <a class="ref-card" href="https://sites.google.com/view/zh-ime-resources-hub" target="_blank" rel="noopener">
+          <strong>港澳台跨平台中文输入法路径与排障资源库 <span>↗</span></strong>
+          <span>汇总 Windows / macOS / Linux 输入法本地词库路径、编码避坑与高危热键速查</span>
+        </a>
+        <a class="ref-card" href="https://hk-ime-fix-guide.weebly.com/" target="_blank" rel="noopener">
+          <strong>Win11 / macOS 打不出中文与隐私隔离实操手册 <span>↗</span></strong>
+          <span>ctfmon.exe TSF 排障、macOS 安全输入解除与 iOS 沙盒断网实践笔记</span>
         </a>
       </div>
     </article>
@@ -635,6 +647,7 @@ python src/sogou_dict_kit.py check-phrases samples/sample_phrases.ini</code></pr
   <div class="footer-links">
     <a href="./index.html">技术手册</a>
     <a href="./tool.html">离线工具箱</a>
+    <a href="./slides.html">技术幻灯片</a>
     <a href="#sec-scel">.scel 规范</a>
     <a href="#sec-phrases">动态时间宏</a>
     <a href="https://github.com/yuchenzhul9205-lab/sogou-dict-kit" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
